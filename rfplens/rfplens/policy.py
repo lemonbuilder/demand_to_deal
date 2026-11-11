@@ -2,7 +2,7 @@
 0) 암호화 문서(DRM 업체 무관, 사용자 암호 hwp, 암호화 OOXML·zip·pdf) → '통과-암호화' (문서유형 무관, 대체 원문 탐색 안 함;
    같은 공고의 나머지 판독 자료로 자료화. 사용자 결정 2026-11-11)
 0-1) CAD 도면(DWG·DXF) → '통과-도면'(비텍스트 자료)
-0-2) 원본 손상(빈 파일·전부 0)이고 같은 공고의 핵심문서가 판독되면 → '통과-손상원본'(나머지 자료로 자료화)
+0-2) 원본 손상(빈 파일·전부 0, 본문 스트림이 없어진 hwp)이고 같은 공고의 핵심문서가 판독되면 → '통과-손상원본'(나머지 자료로 자료화)
 1) 공고문만 판독 불가이고 같은 공고의 핵심문서(과업지시서·제안요청서)가 판독되면 → '통과-공고문판독불가'(이상 아님)
 2) 핵심문서가 판독 불가이면 → 대체 원문 탐색(같은 공고번호 다른 차수 → 같은 수요기관·유사 공고명 재공고)
    찾으면 '성공-대체원문'(출처 기록), 못 찾으면 '실패' 유지
@@ -38,7 +38,7 @@ def apply_policy(nr: NoticeResult, reader=None,
             f.status, f.error = PASS_ENC, None
             log.append((nr.cid, f.name, '통과', f'암호화 문서({f.kind}) — 나머지 자료로 자료화'))
             continue
-        if f.kind == 'empty' and core_ok:
+        if f.kind in ('empty', 'damaged') and core_ok:
             f.note = f'원판독 오류: {f.error}'
             f.status, f.error = PASS_DAMAGED, None
             log.append((nr.cid, f.name, '통과', '원본 손상(빈 파일) — 같은 공고의 핵심문서로 자료화'))

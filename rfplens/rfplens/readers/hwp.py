@@ -160,7 +160,10 @@ def hwp_text(path: str) -> str:
     st = _Streams(path)
     try:
         hdr = st.read('FileHeader')
-        props = struct.unpack_from('<I', hdr, 36)[0]
+        if len(hdr) >= 40:
+            props = struct.unpack_from('<I', hdr, 36)[0]
+        else:                                   # FileHeader 스트림이 비어 있는 손상 파일 → 일반 압축 문서로 가정(2025-02 사례)
+            props = 1
         compressed, distributed = bool(props & 1), bool(props & 4)
         if props & 2:
             raise ValueError('암호 설정 문서')
@@ -171,7 +174,11 @@ def hwp_text(path: str) -> str:
             if distributed:
                 data = decrypt_distribution_stream(data)
             if compressed:
-                data = zlib.decompressobj(-15).decompress(data)
+                try:
+                    data = zlib.decompressobj(-15).decompress(data)
+                except zlib.error:
+                    if len(hdr) >= 40:
+                        raise                   # 헤더가 정상인데 해제 실패면 그대로 오류
             stack = []  # [(level, is_multi_cell_table)]
             for tag, level, body in _records(data):
                 while stack and level <= stack[-1][0]:
@@ -194,9 +201,15 @@ def hwp_text(path: str) -> str:
 
 def hwp_password_protected(path: str) -> bool:
     """FileHeader 속성 bit1: 사용자 암호 설정 문서"""
-    st = _Streams(path)
     try:
-        props = struct.unpack_from('<I', st.read('FileHeader'), 36)[0]
+        st = _Streams(path)
+    except ValueError:                          # 본문 스트림 복구 불가 → 판독 단계에서 '손상 원본'으로 처리
+        return False
+    try:
+        hdr = st.read('FileHeader')
+        if len(hdr) < 40:
+            return False
+        props = struct.unpack_from('<I', hdr, 36)[0]
         return bool(props & 2)
     finally:
         st.close()

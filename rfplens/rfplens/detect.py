@@ -117,6 +117,8 @@ def ole_kind(path: str) -> str:
             return 'hwp'
         if not o.listdir() and b'HWP Document File' in open(path, 'rb').read():
             return 'hwp'                   # 디렉터리가 깨진 hwp(판독기에서 복구)
+        if (o.exists('DocInfo') or o.exists('PrvText') or o.exists('BodyText')) and not o.exists('WordDocument'):
+            return 'hwp'                   # FileHeader 항목이 없어진 hwp(판독기에서 복구 시도, 불가 시 '손상 원본')
         if o.exists('Workbook') or o.exists('Book'):
             return 'xls'
         if o.exists('WordDocument'):
