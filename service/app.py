@@ -1,5 +1,5 @@
 """demand_to_deal 웹 API 뼈대 (RFPLens 사용)
-실행:  pip install -e ../rfplens[service]  →  uvicorn app:app --reload  (service 폴더에서)
+실행:  pip install -e ../g2b-radar-server/rfplens[service]  →  uvicorn app:app --reload  (service 폴더에서)
 엔드포인트
   GET  /health
   POST /v1/read        파일 1개 업로드 → 판독 결과(FileResult 목록)

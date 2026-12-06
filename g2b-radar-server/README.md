@@ -36,8 +36,7 @@
   - 서버별 값은 같은 폴더의 `config.local.toml`(저장소 제외)에 적어 덮어쓰기
 - `deploy/`: Docker·Caddy 클라우드 배포 예시
 - `rfplens/`: 첨부문서 판독 엔진(RFPLens), 서버 설치 시 함께 설치하는 필수 구성요소
-  - 저장소 최상위 `rfplens/`의 사본으로, 이 폴더만 받아도 설치 가능
-  - 판독 엔진을 고치면 최상위 `rfplens/`와 이 사본을 함께 갱신
+  - 저장소의 `service/`도 이 엔진을 사용
 - 수집 DB·첨부·로그: `data/`(저장소 제외), 환경변수 `RADAR_DATA`로 위치 변경 가능
 
 ## Setup
