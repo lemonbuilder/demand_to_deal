@@ -190,6 +190,17 @@ class TestBatch1Cases(unittest.TestCase):
                 self.assertEqual(r.kind, kind); self.assertTrue(r.method.startswith(method)); self.assertGreaterEqual(r.chars, minc)
                 self.assertTrue(r.ok)
 
+class TestHiddenDefects(unittest.TestCase):
+    """2026-11-12 숨은 판독 결함: OLE 바이트를 텍스트로 읽은 결과는 깨짐으로 판정"""
+
+    def test_ole_trace_is_garbage(self):
+        from rfplens.quality import garbage_ratio
+        self.assertEqual(garbage_ratio('\ufeffĐĎ#ŕˇ±#á################>###ţ˙########' * 3), 1.0)
+
+    def test_hangul_ratio(self):
+        from rfplens.quality import hangul_ratio
+        self.assertLess(hangul_ratio('1()()"",.2().1.“”.2“”(3().)'), 0.05)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "B2G Radar 페이지 연결",
+  "version": "0.2.0",
+  "description": "보고 있는 웹 페이지를 3가지 측면으로 요약하고, 관련 공공 입찰 공고를 B2G 레이더에서 찾아 사이드 패널에 보여 줍니다.",
+  "action": { "default_title": "이 페이지와 관련된 공고 찾기" },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage", "tabs"],
+  "host_permissions": ["http://127.0.0.1:8765/*", "http://localhost:8765/*", "https://b2gradar.kr/*"],
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

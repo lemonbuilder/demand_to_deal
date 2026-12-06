@@ -1,0 +1,36 @@
+# 2차: 나라장터에 올라오지 않는 기관 자체 입찰 공고
+# 새 사이트는 [[site]] 블록을 추가. type = datagokr_xml | html_board
+
+[[site]]
+code = "d2b"
+name = "방위사업청 국방전자조달(D2B)"
+type = "datagokr_xml"
+enabled = false   # 2026-11-18 사용자 결정: 범위는 나라장터만(고정)
+# 공공데이터포털 '방위사업청_군수품조달정보 입찰공고_GW'(15158416) — 2026-11-14 승인·실측 확인.
+# 날짜 조건 없이 현재 공고 목록을 돌려줌(실측 159건). 첨부파일 URL 은 API 에 없음 → 제목·기관·금액·마감으로만 검색.
+base = "https://apis.data.go.kr/1690000/BidPblancInfoService"
+operations = ["getDmstcCmpetBidPblancList"]
+category = "국방"
+only = { category = ["용역"] }   # 사용자 지정: 용역만(물품·공사 제외)
+[site.map]
+notice_no = ["g2bPblancNo", "pblancNo"]
+notice_ord = ["g2bPblancOdr", "pblancOdr"]
+title = ["bidNm"]
+org = ["ornt"]
+category = ["busiDivs"]
+posted_at = ["pblancDate"]
+deadline_at = ["biddocPresentnClosDt", "bidPartcptRegistClosDt"]
+open_at = ["opengDt"]
+budget = ["bsicExpt", "budgetAmount"]
+contract_method = ["cntrctMth"]
+kind = ["pblancSe"]
+
+# 공개 게시판 예시(비활성). row_regex 에 (?P<href>…)(?P<title>…)(?P<posted_at>…)(?P<deadline_at>…) 그룹을 둔다.
+[[site]]
+code = "example_board"
+name = "예시 기관 입찰 게시판"
+type = "html_board"
+enabled = false
+list_urls = ["https://example.org/bid/list.do"]
+row_regex = '<a href="(?P<href>[^"]*view[^"]*)"[^>]*>(?P<title>.*?)</a>.*?(?P<posted_at>\d{4}-\d{2}-\d{2})'
+file_regex = '<a href="(?P<furl>[^"]*download[^"]*)"[^>]*>(?P<name>.*?)</a>'

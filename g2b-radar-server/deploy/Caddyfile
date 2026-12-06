@@ -1,0 +1,4 @@
+# 도메인(b2gradar.kr, 2026-11-20 미등록 확인 — 구매 후 DNS A 레코드를 서버 IP로)을 바꿔 넣으면 HTTPS 인증서를 자동 발급
+b2gradar.kr {
+  reverse_proxy radar:8765
+}

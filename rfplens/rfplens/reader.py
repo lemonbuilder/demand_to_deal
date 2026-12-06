@@ -18,7 +18,7 @@ from . import detect as D
 from .config import DEFAULT, Settings
 from .models import FileResult
 from .ocr import get_ocr
-from .quality import clean, garbage_ratio, judge
+from .quality import clean, garbage_ratio, hangul_ratio, judge
 from .readers import external as X
 from .readers import hwp as H
 from .readers import xmldocs as XD
@@ -101,6 +101,14 @@ class Reader:
             if kind == 'hwp':
                 try:
                     text, method = H.hwp_text(path), 'hwp-record'
+                except ValueError as e:
+                    if '복구 불가' in str(e):              # 디렉터리가 덮여 본문 스트림이 없어진 손상 원본(2025-03 사례)
+                        kind = 'damaged'
+                        raise ValueError('hwp 본문 스트림 손상(디렉터리 영역 덮어씀) — 복구 불가')
+                    text, method = X.hwp5txt(path, s), 'hwp5txt(표 제외)'
+                    if len(text.strip()) < s.min_chars:
+                        text = open(X.lo_convert(path, 'txt:Text (encoded):UTF8', tmpdir, s), encoding='utf-8', errors='ignore').read()
+                        method = 'lo-txt'
                 except Exception:
                     text, method = X.hwp5txt(path, s), 'hwp5txt(표 제외)'
                     if len(text.strip()) < s.min_chars:
@@ -144,9 +152,11 @@ class Reader:
                     raise PermissionError('열기 암호가 설정된 pdf — 원문 판독 불가')
                 text, n_ocr = X.read_pdf(path, tmpdir, self.ocr, s)
                 imgs, method = [], 'pdftotext' + (f'+ocr({n_ocr}쪽)' if n_ocr else '')
-                if garbage_ratio(clean(text)) > s.garbage_max:      # 글꼴 인코딩이 깨진 pdf → 전 쪽 OCR
+                ct = clean(text)
+                lost_ko = bool(re.search(r'[가-힣]', name)) and len(re.sub(r'\s', '', ct)) >= 100 and hangul_ratio(ct) < 0.05
+                if garbage_ratio(ct) > s.garbage_max or lost_ko:    # 글꼴 인코딩이 깨졌거나 한국어 문서인데 한글이 빠진 pdf → 전 쪽 OCR
                     text, n_ocr = X.read_pdf(path, tmpdir, self.ocr, s, force_all=True)
-                    method = f'ocr-전쪽({n_ocr}쪽, 글꼴 인코딩 손상)'
+                    method = f'ocr-전쪽({n_ocr}쪽, ' + ('한글 누락' if lost_ko else '글꼴 인코딩 손상') + ')'
             elif kind == 'image':
                 res = self.ocr.recognize([path])
                 text, imgs, method = (res[0] if res else ''), [], 'ocr-image'

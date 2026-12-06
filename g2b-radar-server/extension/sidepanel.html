@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>B2G Radar</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { min-width: 320px; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 12px 0; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-weight: 800; font-size: 15px; display: flex; gap: 6px; align-items: center; }
+  .brand img { width: 18px; height: 18px; }
+  .tabs { display: flex; gap: 2px; margin-top: 8px; }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 7px 10px; color: var(--muted); font-weight: 600; }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .count { background: var(--bad); color: #fff; border-radius: 999px; font-size: 10px; padding: 0 6px; margin-left: 3px; }
+  form { padding: 4px 12px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .status { padding: 6px 12px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><img src="icons/48.png" alt="">B2G Radar</div>
+    <button class="ghost small" id="openDash" title="넓은 화면에서 검색·조건 관리">대시보드 ↗</button>
+  </div>
+  <nav class="tabs">
+    <button data-tab="search" class="on">검색</button>
+    <button data-tab="alerts">알림 <span id="alertCount" class="count hidden"></span></button>
+    <button data-tab="saved">저장한 조건</button>
+  </nav>
+</header>
+
+<section id="tab-search">
+  <form id="f">
+    <label class="f" for="kw">키워드 <span class="muted">(쉼표로 구분 · 첨부문서 전문에서 찾음)</span></label>
+    <input id="kw" placeholder="예: 위성영상, 변화탐지, SAR">
+    <label class="f" for="desc">찾는 내용 설명 <span class="muted">(문장으로 · 뜻이 비슷한 공고까지)</span></label>
+    <textarea id="desc" rows="2" placeholder="예: 위성 데이터를 활용해 재난·환경 변화를 분석하는 용역"></textarea>
+    <label class="f">마감 상태 <span class="muted" id="immHint"></span></label>
+    <div class="chips">
+      <label class="chk"><input type="checkbox" name="st" value="imminent" checked>마감 임박</label>
+      <label class="chk"><input type="checkbox" name="st" value="open" checked>여유 있음</label>
+      <label class="chk"><input type="checkbox" name="st" value="closed">마감됨</label>
+    </div>
+    <details>
+      <summary>더 많은 조건 (선택)</summary>
+      <div class="row">
+        <div><label class="f">예산 최소(만원)</label><input id="bmin" type="number" min="0"></div>
+        <div><label class="f">예산 최대(만원)</label><input id="bmax" type="number" min="0"></div>
+      </div>
+      <label class="f">기관명 포함</label><input id="org" placeholder="예: 우주항공청">
+      <label class="f">제외 키워드</label><input id="exkw" placeholder="예: 청소, 경비">
+    </details>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" type="submit" id="go">찾기</button>
+      <button type="button" class="fit" id="save" title="이 조건을 저장하고 새 공고 알림 받기">조건 저장</button>
+    </div>
+    <div class="row hidden" id="saveRow" style="margin-top:8px">
+      <input id="saveName" placeholder="조건 이름">
+      <button type="button" class="fit primary" id="saveOk">저장</button>
+    </div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="judge" checked>Opus 정밀 판정 (상위 후보, 시간 소요)</label>
+  </form>
+  <div class="status" id="sstatus"></div>
+  <div id="results"></div>
+</section>
+
+<section id="tab-alerts" class="hidden">
+  <div class="status"><span>저장한 조건에 맞는 새 공고</span><button class="ghost small" id="markSeen">모두 읽음</button></div>
+  <div id="alerts"></div>
+</section>
+
+<section id="tab-saved" class="hidden">
+  <div class="status"><span>알림을 받는 검색 조건</span><button class="ghost small" id="manage">대시보드에서 관리 ↗</button></div>
+  <div id="saved"></div>
+</section>
+
+<script type="module" src="sidepanel.js"></script>
+</body>
+</html>

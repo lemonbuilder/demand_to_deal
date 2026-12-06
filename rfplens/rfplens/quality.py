@@ -17,6 +17,12 @@ def clean(t: str) -> str:
 
 _LATIN_JUNK = re.compile(r'[\u0080-\u024f\ufffd#]')
 _HANGUL = re.compile(r'[가-힣]')
+_OLE_TRACE = re.compile('ĐĎ#ŕ|ÐÏ#à|\u00d0\u00cf\u0011\u00e0|ţ˙#{8}|þÿ#{8}')
+
+
+def hangul_ratio(t: str) -> float:
+    s = re.sub(r'\s', '', t)
+    return len(_HANGUL.findall(s)) / len(s) if s else 0.0
 
 
 def garbage_ratio(t: str) -> float:
@@ -26,6 +32,8 @@ def garbage_ratio(t: str) -> float:
     s = re.sub(r'\s', '', t)
     if len(s) < 50:
         return 0.0
+    if _OLE_TRACE.search(s[:4000]):           # OLE 복합문서 바이트를 텍스트로 읽은 경우(2025-02·03·04 사례)
+        return 1.0
     cjk = len(_WEIRD.findall(s)) / len(s)
     latin = 0.0
     if len(_HANGUL.findall(s)) / len(s) < 0.01:
