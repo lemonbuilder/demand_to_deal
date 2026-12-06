@@ -8,6 +8,7 @@
 |---|---|---|
 | [rfplens/](rfplens/) | **RFPLens** — RFP 문서 판독·구조화 엔진(전수 판독, 구간 라벨, 요구사항 단위) | v0.1.0 |
 | [service/](service/) | 웹 API 뼈대(FastAPI, RFPLens 호출) | 뼈대 |
+| [g2b-radar-server/](g2b-radar-server/) | **B2G Radar** — 첨부문서 본문까지 찾는 나라장터 용역 공고 검색 서버·크롬 익스텐션(검색 시점 수집, 팀 서버, Webhook 수신) | 운영 |
 | capability/ | 공급측 기업 Capability DB | 예정 |
 | matching/ | 수요–기술 매칭·검증 | 예정 |
 

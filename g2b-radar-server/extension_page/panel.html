@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>B2G Radar 페이지 연결</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding: 0 0 40px; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  .brand { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+  .brand img { width: 18px; height: 18px; } .brand .sp { flex: 1; }
+  .brand .badge.demo { background: var(--warn-weak); color: var(--warn); }
+  .page { margin-top: 6px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { display: flex; gap: 6px; margin-top: 8px; } .bar button { padding: 4px 10px; font-size: 12px; }
+  #out { padding: 10px; display: grid; gap: 10px; }
+  .lead { padding: 10px 12px; font-size: 13px; }
+  .asp { overflow: hidden; }
+  .asp h2 { font-size: 14px; margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .asp .hd { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+  .sum { font-size: 12.5px; margin: 6px 0; line-height: 1.55; }
+  .kw { display: flex; flex-wrap: wrap; gap: 4px; }
+  .kw span { font-size: 11px; background: var(--chip); border-radius: 999px; padding: 1px 8px; }
+  .more { display: block; text-align: center; padding: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .more:hover { background: var(--accent-weak); }
+  .demo-note { background: var(--warn-weak); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600; }
+  /* 첫 화면(설정) */
+  #setup { padding: 14px 12px; }
+  #setup h1 { font-size: 16px; margin: 0 0 4px; }
+  .step { padding: 12px; margin-top: 12px; }
+  .step.key { border: 2px solid var(--accent); }
+  .help { font-size: 11.5px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+  .keyrow { display: flex; gap: 6px; } .keyrow input { flex: 1; } .keyrow button { flex: 0 0 auto; font-size: 12px; }
+  .pick { display: flex; gap: 6px; margin-top: 6px; } .pick button { font-size: 11.5px; padding: 3px 8px; }
+  .actions { display: grid; gap: 8px; margin-top: 14px; }
+  .actions button { padding: 9px; font-size: 13.5px; }
+  #ping { font-size: 12px; margin-top: 6px; }
+  .okc { color: var(--ok); } .noc { color: var(--bad); }
+  details summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
+</style>
+</head>
+<body>
+<!-- 첫 화면: API 키를 맨 처음에 입력 -->
+<section id="setup" class="hidden">
+  <h1>B2G Radar 페이지 연결 · 시작 설정</h1>
+  <div class="small muted">보고 있는 웹 페이지를 3가지 측면으로 요약하고 관련 공공 입찰 공고를 찾아 줍니다.</div>
+
+  <div class="card step key">
+    <label class="f" for="apiKey" style="margin-top:0">① Claude API 키</label>
+    <div class="keyrow"><input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"><button id="showKey">보기</button></div>
+    <div class="help">페이지 요약에 쓰는 본인 키입니다(Claude Console에서 발급). 이 브라우저에만 저장되고, 요약할 때만 서버를 거쳐 Claude API로 전달되며 서버에는 저장하지 않습니다. 요금은 키 주인에게 청구됩니다(페이지 1회 요약 = Sonnet 호출 1회).<br><b>비워 두면 API 없이 DEMO 화면을 봅니다.</b></div>
+  </div>
+
+  <div class="card step">
+    <label class="f" for="server" style="margin-top:0">② 레이더 서버 주소</label>
+    <input id="server" placeholder="https://b2gradar.kr" spellcheck="false">
+    <div class="pick"><button data-s="cloud">클라우드 (b2gradar.kr)</button><button data-s="local">내 PC (127.0.0.1:8765)</button></div>
+    <label class="f" for="token">③ 접속 토큰</label>
+    <input id="token" placeholder="관리자에게 받은 개인 토큰(내 PC는 local)" spellcheck="false">
+    <button id="test" style="margin-top:8px;font-size:12px">연결 확인</button>
+    <div id="ping"></div>
+  </div>
+
+  <div class="actions">
+    <button id="start" class="primary">저장하고 시작</button>
+    <button id="demo">API 없이 DEMO 보기</button>
+  </div>
+  <div class="help" id="startNote"></div>
+</section>
+
+<!-- 결과 화면 -->
+<section id="main" class="hidden">
+  <header>
+    <div class="brand"><img src="icons/48.png" alt="">페이지 ↔ 공고 연결<span class="sp"></span><span id="modeBadge" class="badge"></span><button id="gear" class="ghost" title="설정" style="padding:2px 6px">설정</button></div>
+    <div class="page" id="page">툴바의 아이콘을 누르면 지금 보고 있는 페이지를 분석합니다.</div>
+    <div class="bar">
+      <button id="again">다시 분석</button>
+      <button id="radar" class="ghost">B2G Radar 열기</button>
+    </div>
+  </header>
+  <div id="out"></div>
+</section>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

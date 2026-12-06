@@ -1,0 +1,8 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+config.local.toml
+data_eval/
+deploy/.env
+.DS_Store

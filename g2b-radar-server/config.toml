@@ -1,0 +1,62 @@
+# g2b-radar 기본 설정 (개인 값은 config.local.toml 에 덮어쓰기)
+[server]
+host = "127.0.0.1"           # 팀 서버로 쓸 때는 config.local.toml 에 host = "0.0.0.0" 을 두고 방화벽에서 허용 대역만 연다
+port = 8765
+
+[collect]
+sources = ["g2b"]             # 수집·처리·검색 범위(2026-11-18 사용자 결정: 나라장터만, 고정)
+update_times = []            # 선제 수집 안 함(2026-12-07 사용자 결정: 검색 요청 때 그 조건의 기간만 수집, 서버를 켜도 수집하지 않음)
+refresh_read_seconds = 40    # 검색 시점 새 공고 첨부 판독 시간 제한(나머지는 뒤에서)
+refresh_on_search = true     # 검색 요청 시 그 자리에서 마지막 수집 이후분 수집·첨부 판독 후 응답
+periodic = false             # true 로 바꾸면 interval_minutes 주기 수집
+interval_minutes = 15
+batch = 300                  # 한 번 처리 때 임베딩·요소추출·2차 보완 각각의 상한(새 공고가 오래 기다리지 않게)
+overlap_days = 3             # 매 수집 때 다시 훑는 과거 구간(늦게 반영된 공고 대비)
+default_days = 30            # 검색 조건에 기간이 없을 때 받는 기간(최근 30일). 이미 받은 구간은 다시 받지 않고 빈 구간만 더 받음
+reconcile_hour = 0           # (사용 안 함) 대조 점검은 상태 화면의 수동 버튼으로만
+keep_original_days = 30      # 마감 후 원본 첨부파일 보관 일수(텍스트는 계속 보관)
+max_file_mb = 200
+
+[deadline]
+imminent_days = 7            # '마감 임박' 기준
+
+[llm]
+backend = "api"              # 팀 서버: Anthropic API. 키는 서버에 두지 않고 각 사용자가 화면 설정에 개인 키 입력(요청마다 X-Anthropic-Key)
+server_key = false           # true 면 키 없는 요청에 서버 환경변수 ANTHROPIC_API_KEY 사용. false: 키 없으면 AI 단계(해석·재순위·판정·요소 추출) 생략
+extract_model = "claude-haiku-5-5"
+judge_model = "claude-opus-5-5"
+judge_effort = "high"
+extract_max_chars = 20000    # 요소 추출에 넣는 본문 최대 길이(제안요청서·과업지시서 우선). 검색은 전문 색인이라 영향 없음
+judge_top_k = 15             # 검색 1회에 Opus 정밀 판정할 후보 수(2026-11-18 토큰 절약 30→15)
+understand_model = "claude-sonnet-5-5"   # 질의 해석(동의어·오인 단어·가상 요약), 검색어별 1회 캐시
+understand_effort = "low"
+rerank_model = "claude-haiku-5-5"        # 후보 재순위(요약 카드 20건씩)
+rerank_top_k = 60            # 재순위 후보 수(2026-11-18 토큰 절약 120→60)
+rerank_workers = 6
+workers = 3
+facts_auto = false           # 요소 추출 자동 실행 끔(2026-11-18 사용자 결정: 검색에 걸린 공고만 추출)
+facts_search_top = 15        # 요소 조건(면허·지역 등)을 준 정밀 검색에서만, 상위 몇 건까지 요소 추출
+facts_search_workers = 6
+
+[embed]
+backend = "ollama"
+model = "bge-m3"
+url = "http://127.0.0.1:11434/api/embed"
+chunk_chars = 900
+chunk_overlap = 150
+max_chunks = 8               # 공고당 의미 검색 조각 수(과업 구간 우선, +제목·요약 조각). 과거 200건 시험: 24→8에도 기본 검색 재현율 100% 유지
+
+[alerts]
+times = ["09:00", "17:00"]   # 하루 1~2회
+chrome = true
+email = false
+
+[email]
+smtp_host = "smtp.gmail.com"
+smtp_port = 587
+user = ""                    # config.local.toml 에 입력
+to = ""
+# 비밀번호는 키체인: security add-generic-password -a g2b-radar -s g2b-radar-smtp -w '<앱 비밀번호>'
+
+[page]
+server_llm = false           # 페이지 연결 요약도 개인 키로만

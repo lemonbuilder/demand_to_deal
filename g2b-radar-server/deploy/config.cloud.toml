@@ -1,0 +1,14 @@
+# 클라우드 덮어쓰기 설정 (RADAR_CONFIG 로 지정)
+[server]
+host = "0.0.0.0"
+port = 8765
+
+[llm]
+backend = "api"          # 클라우드·공유는 Claude Code 구독 대신 API 키(ANTHROPIC_API_KEY 환경변수)
+workers = 6
+
+[embed]
+url = "http://ollama:11434/api/embed"
+
+[page]
+server_llm = false       # 페이지 연결 요약은 사용자 개인 API 키로만(운영자 비용 0). true 면 키 없는 요청도 운영자 키로 요약

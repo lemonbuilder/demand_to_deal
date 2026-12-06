@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2G Radar 대시보드</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { min-height: 100vh; }
+  .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 16px 12px; position: sticky; top: 0; height: 100vh; }
+  .brand { font-weight: 800; font-size: 17px; display: flex; gap: 8px; align-items: center; margin: 0 6px 18px; }
+  .brand img { width: 22px; height: 22px; }
+  nav a { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; color: var(--fg); font-weight: 600; }
+  nav a:hover { background: var(--chip); text-decoration: none; } nav a.on { background: var(--accent-weak); color: var(--accent); }
+  .side-status { position: absolute; bottom: 14px; left: 12px; right: 12px; font-size: 11px; color: var(--muted); line-height: 1.6; }
+  main { padding: 20px 24px 60px; max-width: 1400px; min-width: 0; }
+  h1 { font-size: 20px; margin: 0 0 14px; } h2 { font-size: 15px; margin: 18px 0 8px; }
+  .search-grid { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  .filters { padding: 14px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.r { cursor: pointer; } tr.r:hover td { background: var(--accent-weak); }
+  td .t { font-weight: 600; } td .why { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); gap: 8px; flex-wrap: wrap; }
+  .drawer { position: fixed; top: 0; right: 0; width: min(720px, 100vw); height: 100vh; background: var(--panel); border-left: 1px solid var(--line);
+    box-shadow: -8px 0 24px rgba(0,0,0,.12); overflow: auto; z-index: 10; padding: 18px 22px 40px; }
+  .drawer h3 { margin: 4px 0 6px; font-size: 17px; line-height: 1.4; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 13px; margin: 10px 0; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  .evi { border-left: 3px solid var(--accent); padding: 6px 10px; margin: 6px 0; background: var(--accent-weak); border-radius: 0 6px 6px 0; font-size: 12.5px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .stat { padding: 14px; } .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .op { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 12px; }
+  .ok { color: var(--ok); } .no { color: var(--bad); }
+  .saved-item { padding: 12px 14px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
+  .saved-item .grow { flex: 1; min-width: 0; }
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; } aside { position: static; height: auto; } .side-status { position: static; margin-top: 10px; }
+    .search-grid { grid-template-columns: 1fr; } .filters { position: static; max-height: none; } main { padding: 16px; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><img src="icons/48.png" alt="">B2G Radar</div>
+    <nav>
+      <a href="#search" data-v="search">공고 검색</a>
+      <a href="#alerts" data-v="alerts">알림 <span id="navAlert" class="badge imminent hidden"></span></a>
+      <a href="#saved" data-v="saved">저장한 조건</a>
+      <a href="#status" data-v="status">수집 상태</a>
+      <a href="#settings" data-v="settings">설정</a>
+    </nav>
+    <div class="side-status" id="sideStatus"></div>
+  </aside>
+
+  <main>
+    <!-- 검색 -->
+    <section id="v-search">
+      <h1>공고 검색</h1>
+      <div class="search-grid">
+        <form class="card filters" id="f">
+          <label class="f" for="kw">키워드 <span class="muted">(쉼표 구분)</span></label>
+          <input id="kw" placeholder="위성영상, 변화탐지">
+          <div class="chips" style="margin-top:6px">
+            <label class="chk"><input type="radio" name="km" value="any" checked>하나라도</label>
+            <label class="chk"><input type="radio" name="km" value="all">모두 포함</label>
+          </div>
+          <label class="f" for="desc">찾는 내용 설명</label>
+          <textarea id="desc" rows="3" placeholder="위성 데이터를 활용해 재난·환경 변화를 분석하는 용역"></textarea>
+          <div class="chips" style="margin-top:6px">
+            <label class="chk"><input type="radio" name="cb" value="or" checked>키워드 또는 설명</label>
+            <label class="chk"><input type="radio" name="cb" value="and">둘 다 만족</label>
+          </div>
+          <label class="f">마감 상태</label>
+          <div class="chips">
+            <label class="chk"><input type="checkbox" name="st" value="imminent" checked>마감 임박</label>
+            <label class="chk"><input type="checkbox" name="st" value="open" checked>여유 있음</label>
+            <label class="chk"><input type="checkbox" name="st" value="closed">마감됨</label>
+          </div>
+          <div class="row"><div><label class="f">임박 기준(일)</label><input id="imm" type="number" min="1" max="60"></div><div></div></div>
+          <label class="f">날짜 지정 <span class="muted">(선택)</span></label>
+          <div class="row">
+            <select id="dfield" class="fit" style="width:auto"><option value="posted">공고일</option><option value="deadline">마감일</option></select>
+            <input id="dfrom" type="date"><input id="dto" type="date">
+          </div>
+          <h2 style="font-size:13px;margin-top:16px">특정 요소 <span class="muted small">(선택)</span></h2>
+          <div class="row">
+            <div><label class="f">기관명 포함</label><input id="org"></div>
+            <div><label class="f">제외 키워드</label><input id="exkw" placeholder="청소, 경비"></div>
+          </div>
+          <div class="row">
+            <div><label class="f">요구 면허·자격</label><input id="lic" placeholder="소프트웨어사업자"></div>
+            <div><label class="f">지역 제한</label><input id="rg" placeholder="대전"></div>
+          </div>
+          <label class="f">업무 유형</label>
+          <select id="wt" title="공공조달분류 기준: 연구조사서비스(학술연구·시장여론조사) + ICT 개발·구축. 기술용역은 그대로 표시"><option value="">전체</option><option value="research" title="공공조달분류 기준: 연구조사서비스(학술연구·시장여론조사) + ICT 개발·구축(SW·시스템 개발, DB 구축, 디지털콘텐츠, 운영환경 구축, 컨설팅). 기술용역은 그대로 표시">일반용역 중 연구·개발 유형만 적용</option></select>
+          <label class="chk" style="margin-top:12px"><input type="checkbox" id="judge" checked>Opus 정밀 판정</label>
+          <div class="row" style="margin-top:12px">
+            <button class="primary" type="submit" id="go">찾기</button>
+            <button type="button" class="fit" id="saveBtn">조건 저장</button>
+          </div>
+          <div class="row hidden" id="saveRow" style="margin-top:8px">
+            <input id="saveName" placeholder="조건 이름"><button type="button" class="fit primary" id="saveOk">저장</button>
+          </div>
+        </form>
+        <div class="card" style="min-width:0">
+          <div class="toolbar">
+            <span id="rstatus" class="muted">조건을 넣고 찾기를 누르세요. 첨부문서 전문까지 검색합니다.</span>
+            <div class="chips">
+              <label class="chk"><input type="checkbox" id="hideBad" checked>부적합 숨김</label>
+              <button class="ghost small" id="csv">CSV 내보내기</button>
+            </div>
+          </div>
+          <div style="overflow:auto">
+            <table>
+              <thead><tr><th>공고</th><th class="hide-sm">기관</th><th class="num">예산</th><th>마감</th><th>판정</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 알림 -->
+    <section id="v-alerts" class="hidden">
+      <h1>알림 <button class="ghost small" id="allSeen">모두 읽음</button></h1>
+      <div class="card"><table><thead><tr><th>공고</th><th>조건</th><th class="num">예산</th><th>마감</th><th>판정</th></tr></thead><tbody id="alertRows"></tbody></table></div>
+    </section>
+
+    <!-- 저장한 조건 -->
+    <section id="v-saved" class="hidden">
+      <h1>저장한 조건</h1>
+      <p class="muted">알림을 켠 조건은 매일 정해진 시각(<span id="times"></span>)에 새로 올라온 공고를 찾아 Opus 판정 후 '적합/부분적합'만 알려 드립니다.</p>
+      <div class="card" id="savedList"></div>
+    </section>
+
+    <!-- 수집 상태 -->
+    <section id="v-status" class="hidden">
+      <h1>수집 상태 <button class="ghost small" id="runCollect">지금 수집</button> <button class="ghost small" id="runRecon">대조 점검</button></h1>
+      <div class="grid2" id="stats"></div>
+      <h2>수집 경로별 상태</h2>
+      <div class="card" style="padding:6px 14px" id="ops"></div>
+      <h2>대조 점검 기록</h2>
+      <div class="card" style="padding:6px 14px" id="recon"></div>
+      <h2>Webhook 수신 (나라장터 화면에서 본 공고)</h2>
+      <div class="card" style="padding:6px 14px" id="webhook"></div>
+      <h2>최근 작업</h2>
+      <div class="card" style="padding:6px 14px" id="runs"></div>
+    </section>
+
+    <!-- 설정 -->
+    <section id="v-settings" class="hidden">
+      <h1>설정</h1>
+      <div class="card" style="padding:16px;max-width:560px">
+        <label class="f">알림 시각 (하루 1~2회)</label>
+        <div class="row"><input id="t1" type="time"><input id="t2" type="time"></div>
+        <label class="f">마감 임박 기준(일)</label><input id="immSet" type="number" min="1" max="60">
+        <label class="f">이메일 알림 (선택)</label>
+        <div class="row"><label class="chk fit"><input type="checkbox" id="emailOn">사용</label><input id="emailTo" placeholder="받을 주소"></div>
+        <p class="small muted">보내는 계정과 앱 비밀번호는 서버의 config.local.toml 과 키체인에 넣습니다(README 참고). 조건별로 이메일을 켜야 발송됩니다.</p>
+        <label class="f">서버 주소</label><input id="server" placeholder="http://127.0.0.1:8765 (팀 서버면 그 주소)">
+        <label class="f">개인 토큰 <span class="muted">(관리자에게 발급받은 토큰)</span></label><input id="token" placeholder="발급받은 토큰">
+        <label class="f">Claude API 키 <span class="muted">(개인, 이 브라우저에만 저장)</span></label><input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
+        <label class="f">서명 시크릿 <span class="muted">(토큰과 함께 발급, 나라장터 화면에서 본 공고를 Webhook으로 보낼 때 서명)</span></label><input id="secret" type="password" placeholder="발급받은 서명 시크릿" autocomplete="off">
+        <p class="small muted">키를 비워 두면 키워드·의미 검색만 하고 AI 단계(질의 해석·재순위·정밀 판정)는 건너뜁니다. 키는 서버에 저장되지 않고 검색할 때마다 함께 보내집니다.</p>
+        <div class="row" style="margin-top:14px"><button class="primary fit" id="saveSet">저장</button><span id="setMsg" class="muted small"></span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="drawer hidden" id="drawer"></div>
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>
