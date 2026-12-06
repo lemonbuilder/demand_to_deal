@@ -2,12 +2,13 @@
 FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
       poppler-utils libreoffice-writer libreoffice-calc libreoffice-impress \
-      tesseract-ocr tesseract-ocr-kor fonts-nanum git ca-certificates \
+      tesseract-ocr tesseract-ocr-kor fonts-nanum ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY collector/requirements.txt collector/requirements.txt
+COPY rfplens rfplens
 RUN pip install --no-cache-dir -r collector/requirements.txt \
-    && pip install --no-cache-dir "rfplens @ git+https://github.com/lemonbuilder/demand_to_deal.git#subdirectory=rfplens"
+    && pip install --no-cache-dir ./rfplens
 COPY collector collector
 COPY extension extension
 COPY config.toml sites.toml ./

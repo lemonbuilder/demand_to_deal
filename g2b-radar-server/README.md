@@ -35,7 +35,9 @@
 - `config.toml`: 기본 설정
   - 서버별 값은 같은 폴더의 `config.local.toml`(저장소 제외)에 적어 덮어쓰기
 - `deploy/`: Docker·Caddy 클라우드 배포 예시
-- 문서 판독 엔진: 같은 저장소의 `../rfplens/`
+- `rfplens/`: 첨부문서 판독 엔진(RFPLens), 서버 설치 시 함께 설치하는 필수 구성요소
+  - 저장소 최상위 `rfplens/`의 사본으로, 이 폴더만 받아도 설치 가능
+  - 판독 엔진을 고치면 최상위 `rfplens/`와 이 사본을 함께 갱신
 - 수집 DB·첨부·로그: `data/`(저장소 제외), 환경변수 `RADAR_DATA`로 위치 변경 가능
 
 ## Setup
@@ -56,12 +58,14 @@
   - OCR을 끄면 스캔본 PDF만 판독 불가
 
 ### 3. Install and Run
+- 받기: `git clone https://github.com/lemonbuilder/demand_to_deal.git` 후 `demand_to_deal/g2b-radar-server`로 이동
+  - 이 폴더 안에 판독 엔진(`rfplens/`)까지 들어 있어 폴더만 따로 받아도 설치 가능
 - 아래 명령은 이 폴더(`g2b-radar-server/`)에서 실행
 - Windows는 `.venv/bin/python` 대신 `.venv\Scripts\python.exe`
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r collector/requirements.txt
-.venv/bin/python -m pip install -e ../rfplens
+.venv/bin/python -m pip install -e rfplens
 export DATAGOKR_KEY='<공공데이터포털 인증키>'          # macOS 는 키체인 항목 g2b-radar-datagokr 도 읽음
 export RFPLENS_SOFFICE='<LibreOffice soffice 경로>'    # PATH 에서 찾지 못할 때만
 cd collector && ../.venv/bin/python -m radar serve
