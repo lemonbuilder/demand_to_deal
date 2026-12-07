@@ -229,17 +229,22 @@ async function loadStatus() {
   const wh = st.webhook || { inbox: {}, since_start: {} }, ws = wh.since_start;
   $("#webhook").innerHTML = `<div class="op"><span>수신함</span><span class="small">대기 ${wh.inbox.queued || 0} · 처리 ${wh.inbox.done || 0} · 실패 ${wh.inbox.failed || 0} (최근 24시간)</span></div>` +
     `<div class="op"><span>서버 시작 이후</span><span class="small">받음 ${ws.accepted || 0} · 중복 ${ws.duplicate || 0} · 서명 거부 ${ws.rejected_signature || 0} · 형식 거부 ${ws.rejected_payload || 0}</span></div>`;
+  // 서버 관리 기능은 서버 PC에서만(팀 토큰 사용자는 검색 서비스만)
+  $("#runCollect").hidden = $("#runRecon").hidden = !st.admin;
   $("#runs").innerHTML = st.runs.map((r) => `<div class="op"><span>${esc(r.kind)} · ${esc(r.started)}</span><span class="${r.ok ? "ok" : "no"} small">${r.ok ? "완료" : "실패"} ${esc((r.detail || "").slice(0, 120))}</span></div>`).join("");
 }
 $("#runCollect").onclick = async () => { await api("/api/run/collect", { method: "POST" }); setTimeout(loadStatus, 3000); };
 $("#runRecon").onclick = async () => { await api("/api/run/reconcile", { method: "POST" }); setTimeout(loadStatus, 5000); };
 
 // ---------------- 설정 ----------------
+let ADMIN = false;
 async function loadSettings() {
   const st = await api("/api/status").catch(() => null);
   const c = await getConf();
   $("#server").value = c.server; $("#token").value = c.token; $("#apiKey").value = c.apiKey; $("#secret").value = c.secret;
   if (st) { $("#t1").value = st.alert_times[0] || ""; $("#t2").value = st.alert_times[1] || ""; $("#immSet").value = st.imminent_days; }
+  ADMIN = !!(st && st.admin);
+  for (const id of ["t1", "t2", "immSet", "emailOn", "emailTo"]) $("#" + id).disabled = !ADMIN;
 }
 $("#saveSet").onclick = async () => {
   const srv = $("#server").value.trim() || DEFAULTS.server;
@@ -253,6 +258,7 @@ $("#saveSet").onclick = async () => {
     } catch { $("#setMsg").textContent = "서버 주소 형식이 올바르지 않습니다."; return; }
   }
   await store.set({ server: srv, token: $("#token").value.trim(), apiKey: $("#apiKey").value.trim(), secret: $("#secret").value.trim() });
+  if (!ADMIN) { $("#setMsg").textContent = "저장했습니다. (알림 시각 등 서버 설정은 서버 관리자만 바꿀 수 있습니다)"; return; }
   try {
     await api("/api/prefs", { method: "PUT", body: { alert_times: [$("#t1").value, $("#t2").value].filter(Boolean),
       imminent_days: Number($("#immSet").value) || null, email: $("#emailOn").checked, email_to: $("#emailTo").value.trim() || null } });

@@ -52,6 +52,18 @@ def user(request: Request, x_radar_token: str | None = Header(default=None)) -> 
     return r["id"]
 
 
+def is_admin(request: Request, x_radar_token: str | None) -> bool:
+    """서버 관리자: 서버 PC 안에서(127.0.0.1) 토큰 없이 접속한 경우만. 팀 토큰 사용자는 검색 서비스만 쓴다."""
+    return (x_radar_token or "local") == "local" and bool(request.client) and request.client.host in ("127.0.0.1", "::1", "localhost")
+
+
+def admin(request: Request, x_radar_token: str | None = Header(default=None)) -> int:
+    uid = user(request, x_radar_token)
+    if not is_admin(request, x_radar_token):
+        raise HTTPException(403, "서버 관리 기능(수동 수집·대조 점검·서버 설정)은 서버 PC에서만 쓸 수 있습니다")
+    return uid
+
+
 # ---------------- 상태 ----------------
 @app.get("/api/ping")
 def ping(uid: int = Depends(user)):
@@ -61,7 +73,7 @@ def ping(uid: int = Depends(user)):
 
 
 @app.get("/api/status")
-def status(uid: int = Depends(user)):
+def status(request: Request, uid: int = Depends(user), x_radar_token: str | None = Header(default=None)):
     from . import webhook
     c = conn()
     counts = {r["doc_status"]: r["n"] for r in c.execute("SELECT doc_status, count(*) n FROM notices GROUP BY doc_status")}
@@ -76,7 +88,7 @@ def status(uid: int = Depends(user)):
     ops = json.loads(last_collect["detail"]).get("g2b_api", {}).get("ops", {}) if last_collect else {}
     sites = json.loads(last_collect["detail"]).get("sites", {}) if last_collect else {}
     rec = [dict(r) for r in c.execute("SELECT * FROM reconcile ORDER BY created DESC LIMIT 10")]
-    return {"now": now, "total": sum(counts.values()), "open": open_n, "doc_status": counts, "queue": queue,
+    return {"now": now, "admin": is_admin(request, x_radar_token), "total": sum(counts.values()), "open": open_n, "doc_status": counts, "queue": queue,
             "busy": sorted(scheduler.STATE["busy"]), "runs": runs, "ops": ops, "sites": sites, "reconcile": rec,
             "llm_backend": settings()["llm"]["backend"], "alert_times": settings()["alerts"]["times"],
             "imminent_days": settings()["deadline"]["imminent_days"],
@@ -193,7 +205,7 @@ def alerts_seen(ids: list[int] | None = None, uid: int = Depends(user)):
 
 # ---------------- 수동 실행·웹 대조 ----------------
 @app.post("/api/run/{what}")
-def run_now(what: str, uid: int = Depends(user)):
+def run_now(what: str, uid: int = Depends(admin)):
     fn = {"collect": lambda: (scheduler.do_collect(), scheduler.do_process()),
           "process": scheduler.do_process, "alerts": scheduler.do_alerts,
           "reconcile": scheduler.do_reconcile}.get(what)
@@ -267,7 +279,7 @@ class Prefs(BaseModel):
 
 
 @app.put("/api/prefs")
-def prefs(p: Prefs, uid: int = Depends(user)):
+def prefs(p: Prefs, uid: int = Depends(admin)):
     from .config import ROOT
     import tomllib
     path = ROOT / "config.local.toml"
