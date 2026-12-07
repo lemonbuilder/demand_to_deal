@@ -64,6 +64,14 @@ def admin(request: Request, x_radar_token: str | None = Header(default=None)) ->
     return uid
 
 
+# ---------------- 첫 화면 ----------------
+@app.get("/", include_in_schema=False)
+def root():
+    """서버 주소만 입력해 들어오면 대시보드로 이동(데이터는 대시보드에서 토큰 확인 후 조회)"""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/app/dashboard.html")
+
+
 # ---------------- 상태 ----------------
 @app.get("/api/ping")
 def ping(uid: int = Depends(user)):
