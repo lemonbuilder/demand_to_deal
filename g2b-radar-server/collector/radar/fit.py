@@ -13,6 +13,11 @@ from pathlib import Path
 from .config import ROOT, settings
 from .db import conn
 
+import logging
+log = logging.getLogger("radar.fit")
+from contextvars import ContextVar
+NOTE: ContextVar = ContextVar("fit_note", default="")
+
 MAX_CARD = 100_000  # 카드 크기 상한(바이트)
 
 
@@ -71,8 +76,8 @@ def _facts(cid: str, extract: bool) -> tuple[dict | None, str]:
     import json
     from . import llm, process
     c = conn()
-    r = c.execute("SELECT json FROM facts WHERE cid=?", (cid,)).fetchall()
-    if r:
+    r = c.execute("SELECT json, model FROM facts WHERE cid=?", (cid,)).fetchall()
+    if r and not (r[0]["model"] == "rule" and extract and llm.has_key()):   # 규칙 추출본은 키가 있으면 Claude로 다시 추출
         return json.loads(r[0]["json"]), "ok"
     if not extract:
         return None, "no_facts"
@@ -80,22 +85,30 @@ def _facts(cid: str, extract: bool) -> tuple[dict | None, str]:
     if not st:
         raise FitError(404, "공고를 찾을 수 없습니다")
     status = st[0]["doc_status"]
-    if not llm.enabled():                    # Claude 미사용: 규칙 기반 추출
-        if status not in ("skipped", "indexed", "extracted", "done"):
-            process.process_one(cid, "indexed")   # 첨부를 아직 안 받았으면 받아서 판독(규칙 추출의 근거)
-        try:
-            process.stage_facts(cid)          # 첨부를 받지 않은 공고(skipped)는 API 원본 항목만으로 추출
-        except Exception as e:
+    if status not in ("skipped", "indexed", "extracted", "done"):
+        process.process_one(cid, "indexed")       # 첨부를 아직 안 받았으면 받아서 판독(추출의 근거)
+    use_ai = llm.has_key() and status != "skipped"   # 첨부 없는 공고는 API 원본 항목뿐이라 규칙으로 충분
+    try:
+        if use_ai:
+            process.stage_facts(cid)              # 개인 Claude 키로 추출(Haiku)
+        else:
+            from . import facts_rule
+            import json as _j
+            from .db import tx
+            with tx() as w:
+                w.execute("INSERT OR REPLACE INTO facts(cid, model, json) VALUES (?,?,?)",
+                          (cid, "rule", _j.dumps(facts_rule.extract(cid), ensure_ascii=False)))
+    except Exception as e:
+        if not use_ai:
             raise FitError(500, f"공고 요소 추출 실패: {str(e)[:120]}") from None
-    elif status == "skipped":
-        return None, "skipped"
-    elif process.process_one(cid, "done") != "done":
-        e = c.execute("SELECT doc_error FROM notices WHERE cid=?", (cid,)).fetchall()
-        msg = (e[0]["doc_error"] or "") if e else ""
-        if "BadKey" in msg or "API 키" in msg:   # 개인 키 문제(크레딧 부족 등)는 그대로 알려 준다
-            detail = msg.split("'")[1] if msg.count("'") >= 2 else msg
-            raise FitError(402, "공고 정보 추출 실패: " + detail[:120])
-        return None, "no_facts"
+        log.warning("Claude 추출 실패, 규칙 추출로 대체: %s", e)   # 키 오류(크레딧 부족 등)도 판단은 계속
+        NOTE.set("Claude 추출 실패(" + str(e)[:60] + "), 규칙 기반 추출로 판단")
+        from . import facts_rule
+        import json as _j
+        from .db import tx
+        with tx() as w:
+            w.execute("INSERT OR REPLACE INTO facts(cid, model, json) VALUES (?,?,?)",
+                      (cid, "rule", _j.dumps(facts_rule.extract(cid), ensure_ascii=False)))
     r = c.execute("SELECT json FROM facts WHERE cid=?", (cid,)).fetchall()
     if not r:
         return None, "no_facts"
@@ -109,8 +122,9 @@ def check(cid: str, card_text: str, extract: bool = True) -> dict:
     n = conn().execute("SELECT title FROM notices WHERE cid=?", (cid,)).fetchall()
     if not n:
         raise FitError(404, "공고를 찾을 수 없습니다")
+    NOTE.set("")
     facts, state = _facts(cid, extract)
-    out = {"cid": cid, "title": n[0]["title"], "company": card.company.name, "state": state}
+    out = {"cid": cid, "title": n[0]["title"], "company": card.company.name, "state": state, "note": NOTE.get()}
     if facts is None:
         out["report"] = None
         return out

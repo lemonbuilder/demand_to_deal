@@ -35,6 +35,11 @@ def enabled() -> bool:
     return bool(settings()["llm"].get("enabled", True))
 
 
+def search_ai() -> bool:
+    """[llm] search_ai = false 면 검색의 AI 단계(질의 해석·재순위·정밀 판정)는 키가 있어도 쓰지 않음(2026-12-11 사용자 결정)."""
+    return enabled() and bool(settings()["llm"].get("search_ai", True))
+
+
 def use_key(key: str | None):
     """이 요청에서 쓸 개인 키를 지정(엔드포인트 첫머리에서 호출). Claude 미사용이면 키를 받아도 쓰지 않음."""
     return _req_key.set(((key or "").strip() or None) if enabled() else None)

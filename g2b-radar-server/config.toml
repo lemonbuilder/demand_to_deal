@@ -21,7 +21,9 @@ max_file_mb = 200
 imminent_days = 7            # '마감 임박' 기준
 
 [llm]
-enabled = false              # 2026-12-11 사용자 결정: Claude API 미사용(검색은 키워드·의미 검색, 공고 요소는 규칙 기반 추출). true 로 바꾸면 개인 키 AI 단계 복귀
+enabled = true               # Claude 사용 여부 전체 스위치(false 면 어떤 경우에도 호출 안 함)
+search_ai = false            # 2026-12-11 사용자 결정: 검색 AI 단계(질의 해석·재순위·Opus 정밀 판정)는 키가 있어도 끔
+                             # 그 외(Fit Check 공고 요소 추출, 페이지·기업 자료 분석)는 개인 키가 있을 때만 Claude, 없으면 규칙 기반
 backend = "api"              # 팀 서버: Anthropic API. 키는 서버에 두지 않고 각 사용자가 화면 설정에 개인 키 입력(요청마다 X-Anthropic-Key)
 server_key = false           # true 면 키 없는 요청에 서버 환경변수 ANTHROPIC_API_KEY 사용. false: 키 없으면 AI 단계(해석·재순위·판정·요소 추출) 생략
 extract_model = "claude-haiku-5-5"

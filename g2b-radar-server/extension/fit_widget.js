@@ -58,7 +58,7 @@ async function run() {
   catch (e) { if (sel?.cid === cid) body.innerHTML = `<div class="fitw-t">${esc(sel.title)}</div><div class="fitw-err">${esc(e.message)}</div>`; return; }
   if (sel?.cid !== cid) return;
   if (d.company && d.company !== company) { company = d.company; store.set({ fitCompany: company }); show(); }
-  const t = `<div class="fitw-t">${esc(d.title || sel.title)}</div>`;
+  const t = `<div class="fitw-t">${esc(d.title || sel.title)}</div>` + (d.note ? `<div class="fitw-why">※ ${esc(d.note)}</div>` : "");
   if (!d.report) {
     const why = d.state === "skipped" ? "첨부를 받지 않은 공고라 판단에 필요한 정보가 없습니다." : "판단에 필요한 공고 정보가 아직 없습니다.";
     body.innerHTML = t + `<div class="fitw-note">${why}</div>`; return;

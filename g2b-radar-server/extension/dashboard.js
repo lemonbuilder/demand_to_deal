@@ -366,10 +366,14 @@ async function side() {
     $("#sideStatus").innerHTML = `마감 전 공고 ${st.open.toLocaleString()}건<br>분석 완료 ${(st.doc_status.done || 0).toLocaleString()}건<br>${st.busy.length ? "● 처리 중" : "대기"}` +
       (st.llm_enabled === false ? "" :
       `<div class="ai-lamp ${keyOk ? "on" : ""}" title="${apiKey && !keyOk ? "설정의 Claude API 키 형식이 올바르지 않음" : ""}"><i></i>Claude API ${keyOk ? "On" : "Off"}</div>`);
-    if (st.llm_enabled === false) {   // 서버가 Claude API를 쓰지 않으면 관련 입력을 숨김
-      const off = (el) => el && (el.style.display = "none");
+    const off = (el) => el && (el.style.display = "none");
+    if (st.llm_enabled === false || st.search_ai === false) {   // 검색 AI가 꺼져 있으면 정밀 판정 선택을 숨김
       $("#judge").checked = false; off($("#judge").closest("label"));
+    }
+    if (st.llm_enabled === false) {                              // Claude 전체 미사용이면 키 입력도 숨김
       off($("#apiKey")); off($("#apiKey").previousElementSibling); off($("#llmNote"));
+    } else if (st.search_ai === false && $("#llmNote")) {
+      $("#llmNote").textContent = "검색은 키와 관계없이 키워드·의미 검색으로 합니다. 키는 Fit Check의 공고 요소 추출에만 쓰이고, 서버에 저장되지 않습니다.";
     }
     $("#navAlert").textContent = st.unseen_alerts; $("#navAlert").classList.toggle("hidden", !st.unseen_alerts);
     if (!$("#imm").value) $("#imm").placeholder = st.imminent_days;

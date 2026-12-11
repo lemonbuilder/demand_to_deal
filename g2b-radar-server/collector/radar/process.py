@@ -159,12 +159,12 @@ def fact_text(cid: str, limit: int) -> str:
 
 def stage_facts(cid: str):
     cfg = settings()["llm"]
-    if llm.enabled():
+    if llm.has_key():   # 이 요청에 Claude 키가 있으면 Claude 추출, 없으면 규칙 기반 추출
         text = fact_text(cid, int(cfg["extract_max_chars"]))
         out = llm.call(cfg["extract_model"], FACT_SYSTEM,
                        "아래 공고 자료에서 요소를 추출하라.\n\n" + text, FACT_SCHEMA, effort="low", timeout=600)
         model = cfg["extract_model"]
-    else:  # Claude 미사용: 규칙 기반 추출(API 원본 항목 + 첨부 본문 문장)
+    else:  # 키 없음·Claude 미사용: 규칙 기반 추출(API 원본 항목 + 첨부 본문 문장)
         from . import facts_rule
         out, model = facts_rule.extract(cid), "rule"
     with tx() as c:

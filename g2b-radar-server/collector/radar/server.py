@@ -98,7 +98,7 @@ def status(request: Request, uid: int = Depends(user), x_radar_token: str | None
     rec = [dict(r) for r in c.execute("SELECT * FROM reconcile ORDER BY created DESC LIMIT 10")]
     return {"now": now, "admin": is_admin(request, x_radar_token), "total": sum(counts.values()), "open": open_n, "doc_status": counts, "queue": queue,
             "busy": sorted(scheduler.STATE["busy"]), "runs": runs, "ops": ops, "sites": sites, "reconcile": rec,
-            "llm_backend": settings()["llm"]["backend"], "llm_enabled": _llm_on(), "alert_times": settings()["alerts"]["times"],
+            "llm_backend": settings()["llm"]["backend"], "llm_enabled": _llm_on(), "search_ai": _search_ai(), "alert_times": settings()["alerts"]["times"],
             "imminent_days": settings()["deadline"]["imminent_days"],
             "unseen_alerts": c.execute("SELECT count(*) FROM alerts WHERE user_id=? AND seen=0", (uid,)).fetchone()[0],
             "webhook": webhook.status(), "patents": _patent_usage()}
@@ -107,6 +107,11 @@ def status(request: Request, uid: int = Depends(user), x_radar_token: str | None
 def _llm_on() -> bool:
     from . import llm
     return llm.enabled()
+
+
+def _search_ai() -> bool:
+    from . import llm
+    return llm.search_ai()
 
 
 def _patent_usage() -> dict:
@@ -142,7 +147,7 @@ def _llm_note() -> str:
 def do_search(req: SearchReq, uid: int = Depends(user), x_anthropic_key: str | None = Header(default=None)):
     """X-Anthropic-Key: 사용자 개인 Claude API 키(이 요청의 AI 단계에만 쓰고 저장·기록하지 않음)"""
     from . import llm
-    llm.use_key(x_anthropic_key)
+    llm.use_key(x_anthropic_key if llm.search_ai() else None)   # 검색 AI가 꺼져 있으면 키를 받아도 검색에 쓰지 않음
     scheduler.ensure_window(req.spec)  # refresh 를 거치지 않은 요청도 그 기간은 받아 둔 뒤 검색(이미 받았으면 바로 통과)
     if S.mark_wanted(req.spec):  # 이 조건에 맞는 공고의 첨부를 뒤에서 받기 시작
         threading.Thread(target=lambda: scheduler._safe(scheduler.do_process), daemon=True).start()
