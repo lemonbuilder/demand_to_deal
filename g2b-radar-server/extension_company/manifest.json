@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "B2G Radar 기업 연결",
+  "version": "0.1.0",
+  "description": "보고 있는 웹 페이지(기업 소개·보도자료·홍보물·관심 주제)를 유형별로 분석해 역량 카드 제안과 관련 공공 입찰 공고를 B2G Radar에서 찾아 줍니다.",
+  "action": { "default_title": "이 페이지를 B2G Radar와 연결" },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage", "tabs"],
+  "host_permissions": ["http://127.0.0.1:8765/*", "http://localhost:8765/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

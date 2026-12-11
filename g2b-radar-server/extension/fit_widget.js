@@ -118,6 +118,18 @@ document.addEventListener("keydown", (e) => { if (available && e.altKey && e.shi
   if (!available) return;
   const s = await store.get(["fitCard", "fitCompany"]);
   card = s.fitCard || ""; company = s.fitCompany || "";
+  // 기업 연결 익스텐션에서 보낸 카드(#fitcard=…): 주소의 # 뒤라 서버로 전송되지 않음. 확인 후 이 브라우저에 저장
+  const m = /(?:^#|&)fitcard=([^&]+)/.exec(location.hash);
+  if (m) {
+    try {
+      const t = decodeURIComponent(escape(atob(decodeURIComponent(m[1]))));
+      const nm = (/\[company\][\s\S]*?^name\s*=\s*"([^"]+)"/m.exec(t) || [])[1] || "";
+      if (t.length <= 100_000 && confirm(`기업 연결에서 보낸 역량 카드(${nm || "회사명 없음"})로 Fit Check 카드를 바꿀까요?`)) {
+        card = t; company = nm; await store.set({ fitCard: card, fitCompany: company });
+      }
+    } catch {}
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   show();
   if (new URLSearchParams(location.search).get("fit") === "setup") toggle(true);
 })();

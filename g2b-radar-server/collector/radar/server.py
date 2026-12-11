@@ -312,6 +312,81 @@ async def webhook_observed(request: Request):
         raise HTTPException(e.status, str(e))
 
 
+# ---------------- 기업 연결(새 익스텐션) ----------------
+class CompanyReq(BaseModel):
+    url: str = ""
+    title: str = ""
+    text: str = ""
+    meta: dict = {}
+    my: dict = {}                 # 우리 회사 {name, domain} — 카드에서 익스텐션이 채움
+    type_override: str = ""
+    card: str = ""                # 역량 카드(TOML) — 판단·중복 확인에만 쓰고 저장하지 않음
+
+
+class CompanyMatchReq(BaseModel):
+    keywords: list[str] = []
+    description: str = ""
+    card: str = ""
+    fit_top: int = 5
+
+
+class CardApplyReq(BaseModel):
+    card: str
+    blocks: list[dict]
+
+
+@app.post("/api/company/analyze")
+def company_analyze(p: CompanyReq, uid: int = Depends(user), x_anthropic_key: str | None = Header(default=None)):
+    """X-Anthropic-Key: 있으면 페이지 항목 추출을 Claude로 보강(저장·기록 안 함). 페이지 본문·카드도 저장하지 않음."""
+    from . import company_page as CP, llm
+    llm.use_key(x_anthropic_key)
+    try:
+        return CP.analyze(p.url, p.title, p.text[:200000], p.meta, p.my, p.type_override, p.card[:100000])
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.post("/api/company/match")
+def company_match(p: CompanyMatchReq, uid: int = Depends(user)):
+    """주제로 공고 검색(검색 AI 미사용) + 카드가 있으면 상위 공고를 Fit Check(규칙 추출, 빠른 판단)."""
+    from . import busy, fit, llm
+    llm.use_key(None)
+    spec = {"keywords": [k for k in p.keywords if k][:8], "description": p.description[:400], "combine": "or",
+            "keyword_mode": "any", "status": ["imminent", "open"]}
+    with busy.searching():
+        res = S.search({**spec, "understand": False, "judge": False, "max_results": 100}, run_judge=False)
+    fields = ("cid", "title", "org", "demand_org", "deadline_at", "deadline_status", "days_left", "budget", "url")
+    rows = [{k: r.get(k) for k in fields} for r in res["results"][:20]]
+    if p.card and fit.available():
+        done = 0
+        st = {r["cid"]: r["doc_status"] for r in conn().execute(
+            "SELECT cid, doc_status FROM notices WHERE cid IN (%s)" % ",".join("?" * len(rows)), [r["cid"] for r in rows])} if rows else {}
+        for r in rows:
+            if done >= max(0, min(p.fit_top, 10)):
+                break
+            if st.get(r["cid"]) not in ("indexed", "extracted", "done", "skipped"):
+                continue
+            try:
+                rep = fit.check(r["cid"], p.card, True).get("report") or {}
+                r["fit"] = {"verdict": rep.get("verdict"), "fit_score": rep.get("fit_score"),
+                            "reason": (rep.get("verdict_reason") or "")[:160]}
+                done += 1
+            except fit.FitError as e:
+                if e.status in (413, 422):
+                    raise HTTPException(e.status, str(e))
+    return {"spec": spec, "count": res["count"], "results": rows}
+
+
+@app.post("/api/company/card")
+def company_card(p: CardApplyReq, uid: int = Depends(user)):
+    """승인한 제안을 카드 끝에 덧붙인 새 카드(TOML)를 돌려준다. 서버에 저장하지 않음."""
+    from . import company_page as CP, fit
+    try:
+        return {"card": CP.apply_to_card(p.card[:100000], p.blocks[:50])}
+    except fit.FitError as e:
+        raise HTTPException(e.status, str(e))
+
+
 # ---------------- 페이지 연결(추가 익스텐션) ----------------
 class PageReq(BaseModel):
     url: str = ""

@@ -21,9 +21,10 @@
 - **첨부 범위**: 검색 조건의 기본 필터(기간·마감 상태·기관·예산·계약방법·업무 유형)를 통과한 마감 전 공고만 첨부를 내려받아 판독
   - 키워드는 기준에서 제외: 키워드로 미리 거르면 첨부에만 그 말이 나오는 공고를 놓치기 때문
 - **AI 단계**: 기본값은 Claude API 미사용(`config.toml` `[llm] enabled = false`, 2026-12-11 결정)
-  - 검색은 키워드·의미 검색(로컬 임베딩)만 수행, 'Opus 정밀 판정'과 Claude 키 입력칸은 화면에서 숨김
-  - 공고 요소(면허·지역 제한·중소기업 제한·직접생산·인력 등)는 규칙 기반 추출(`facts_rule.py`: 나라장터 API 원본 항목 + 첨부 본문 문장)
-  - `enabled = true`로 바꾸면 질의 해석·재순위·정밀 판정·요소 추출에 개인 Claude API 키 사용(요청마다 헤더 `X-Anthropic-Key`, 서버 비저장)
+  - 검색은 키가 있어도 키워드·의미 검색(로컬 임베딩)만 수행(`[llm] search_ai = false`), 'Opus 정밀 판정'은 화면에서 숨김
+  - 공고 요소(면허·지역 제한·중소기업 제한·직접생산·인력 등)와 페이지 분석은 개인 Claude 키가 있으면 Claude(Haiku), 없거나 실패하면 규칙 기반(`facts_rule.py`)
+  - 키는 요청마다 헤더 `X-Anthropic-Key`로만 전달, 서버 비저장
+  - `[llm] enabled = false`면 키가 있어도 Claude를 전혀 쓰지 않음
 - **Webhook**: 익스텐션이 나라장터 화면에 보인 공고번호를 '공고 발견' 이벤트로 서버에 전송
   - 서버 처리 순서: HMAC 서명·보낸 시각(5분 이내) 확인 → 이벤트 ID로 중복 확인 → 수신함 표에 기록 → 200 응답
   - 모르는 공고의 조회·저장은 작업자가 비동기로 처리
@@ -31,8 +32,12 @@
 - **Fit Check(참여 판단)**: 저장소의 `capability/` 모듈로 기업 역량 카드와 공고 요소를 비교해 참여 가능 여부 판정
   - 대시보드 오른쪽 아래 Fit 버튼, 역량 카드가 설정된 PC에서만 표시
   - 카드는 그 브라우저에만 저장하고 판정 요청 때만 서버로 전송(서버 저장·기록 없음)
-  - 공고 요소가 없으면 그 공고 1건만 규칙 기반으로 추출(Claude 미사용)
+  - 공고 요소가 없으면 그 공고 1건만 추출(개인 키가 있으면 Claude, 없으면 규칙)
   - 설계: `docs/fit_design.md`
+- **기업 연결(새 익스텐션 `extension_company/`)**: 웹 페이지를 자료 유형(기업 소개·보도자료·홍보·관심 주제·다른 회사)으로 판단해 주제와 역량을 뽑고 공고 검색·카드 제안·Fit Check로 연결
+  - 카드 반영은 승인한 항목만, 원래 카드에 덧붙이는 방식
+  - 카드·관심 프로필·키는 그 브라우저에만 저장
+  - 설계: `docs/company_connect_design.md`
 
 ## Folders
 - `collector/radar/`: 서버 본체(Python 3.11 이상)
@@ -40,7 +45,8 @@
 - `collector/radar/sources/`: 공공데이터포털 수집(`g2b_api`), 화면 대조(`registry`)
 - `extension/`: 크롬 익스텐션(MV3) — 대시보드, 사이드 패널, 알림, 나라장터 화면 공고번호 전송
   - `fit_widget.js`·`fit_widget.css`: Fit Check 위젯(대시보드와 분리된 독립 파일)
-- `extension_page/`: 웹 페이지 내용과 관련 공고를 잇는 보조 익스텐션
+- `extension_page/`: 웹 페이지 내용과 관련 공고를 잇는 보조 익스텐션(Claude 필요)
+- `extension_company/`: 기업 연결 익스텐션(자료 유형 판단, 역량 카드 제안, 공고 연결)
 - `config.toml`: 기본 설정
   - 서버별 값은 같은 폴더의 `config.local.toml`(저장소 제외)에 적어 덮어쓰기
 - `deploy/`: Docker·Caddy 클라우드 배포 예시
@@ -120,6 +126,8 @@ cd collector && ../.venv/bin/python -m radar serve
 - 기업 관계자 PC에서 Fit Check 쓰기: 대시보드 주소 끝에 `?fit=setup`을 붙이거나 `Alt+Shift+F` → '카드 파일 불러오기'로 역량 카드(TOML) 선택
   - 카드 작성법: 저장소 `capability/README.md`(Adding a Company)
   - 서버에서 기능 끄기: `config.toml`의 `[fit] enabled = false`
+- 기업 연결 익스텐션(선택): 같은 방법으로 `extension_company/` 폴더를 로드 → 사이드 패널 설정에 서버 주소·토큰, 역량 카드(TOML), 회사 도메인(선택), Claude 키(선택) 입력
+  - 툴바 아이콘을 누르면 보고 있는 페이지를 분석, 유형이 틀리면 칩을 눌러 바꿈(그 사이트에 기억)
 
 ## Using an LLM Agent
 - 에이전트가 이 문서만으로 진행 가능한 범위: Setup 2~3단계(프로그램 설치, 가상환경, 패키지, 서버 실행, `/api/ping` 확인)
