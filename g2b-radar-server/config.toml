@@ -72,3 +72,8 @@ show_min = 10                # 최소 표시 수(기준을 넘는 특허가 적�
 show_max = 50                # 기준을 넘는 특허가 많으면 모두 표시(최대)
 min_sim = 0.50               # 공고와 비교한 기준값(이 값 미만 제외, 화면에는 표시하지 않음). 2026-12-11 실제 공고 시험으로 정함
 key_expires = "2026-12-31"   # 현재 KIPRIS 키 사용 기한
+
+[fit]
+# 참여 판단(Fit Check): 저장소의 capability 모듈로 기업 역량 카드 × 공고 판정. 끄면 연동 전(radar-v0.3.1)과 같은 동작
+enabled = true
+capability_path = "../capability"   # g2b-radar-server 기준 상대 경로(없으면 기능 자동 꺼짐)

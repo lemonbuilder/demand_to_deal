@@ -97,7 +97,7 @@ function renderRows(pending) {
     "");   // AI 단계 생략 안내(llm_note)는 화면에 표시하지 않음(2026-12-11 사용자 결정), 내부 판단에만 사용
   $("#rows").innerHTML = list.length ? list.map((r, i) => {
     const d = dday(r);
-    return `<tr class="r" data-i="${last.results.indexOf(r)}">
+    return `<tr class="r" data-i="${last.results.indexOf(r)}" data-cid="${esc(r.cid)}">
       <td><div class="t">${esc(r.title)}</div><div class="why">${esc(reasonLine(r))}</div>${r.work_note ? `<div class="small" style="color:var(--warn,#b26b00)">${esc(r.work_note)}</div>` : ""}
         <div class="small muted">${esc(r.org || "")}${r.demand_org && r.demand_org !== r.org ? ` · ${esc(r.demand_org)}` : ""}</div>
         <div class="small muted">${SOURCE_LABEL[r.source] || r.source} · ${esc(r.category || "")} · 공고 ${esc((r.posted_at || "").slice(0, 10))}${DOC_LABEL[r.doc_status] ? " · " + DOC_LABEL[r.doc_status] : ""}</div>

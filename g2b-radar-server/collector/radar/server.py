@@ -192,6 +192,31 @@ class SavedSearch(BaseModel):
     email: bool = False
 
 
+# ---------------- 참여 판단(Fit Check, capability 연동) ----------------
+class FitReq(BaseModel):
+    card: str = ""          # 기업 역량 카드(TOML). 판정에만 쓰고 저장·기록하지 않음
+    extract: bool = True    # 공고 요소가 없으면 개인 키로 1건 추출
+
+
+@app.get("/api/fit")
+def fit_status(uid: int = Depends(user)):
+    from . import fit
+    return {"available": fit.available()}
+
+
+@app.post("/api/fit/{cid:path}")
+def fit_check(cid: str, req: FitReq, uid: int = Depends(user), x_anthropic_key: str | None = Header(default=None)):
+    """X-Anthropic-Key: 공고 요소가 없을 때 그 공고 1건 추출에만 쓰고 저장·기록하지 않음"""
+    from . import fit, llm
+    llm.use_key(x_anthropic_key)
+    try:
+        return fit.check(cid, req.card, req.extract)
+    except fit.FitError as e:
+        raise HTTPException(e.status, str(e))
+    except llm.BadKey as e:
+        raise HTTPException(401, str(e))
+
+
 @app.get("/api/searches")
 def list_searches(uid: int = Depends(user)):
     return [{**dict(r), "spec": json.loads(r["spec"])} for r in

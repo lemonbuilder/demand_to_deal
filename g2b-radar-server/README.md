@@ -27,12 +27,18 @@
   - 서버 처리 순서: HMAC 서명·보낸 시각(5분 이내) 확인 → 이벤트 ID로 중복 확인 → 수신함 표에 기록 → 200 응답
   - 모르는 공고의 조회·저장은 작업자가 비동기로 처리
   - 처리를 마친 기록은 24시간 뒤 삭제
+- **Fit Check(참여 판단)**: 저장소의 `capability/` 모듈로 기업 역량 카드와 공고 요소를 비교해 참여 가능 여부 판정
+  - 대시보드 오른쪽 아래 Fit 버튼, 역량 카드가 설정된 PC에서만 표시
+  - 카드는 그 브라우저에만 저장하고 판정 요청 때만 서버로 전송(서버 저장·기록 없음)
+  - 공고 요소가 없으면 개인 Claude API 키로 그 공고 1건만 추출
+  - 설계: `docs/fit_design.md`
 
 ## Folders
 - `collector/radar/`: 서버 본체(Python 3.11 이상)
   - `server.py`(API), `scheduler.py`(검색 시점 수집·처리), `webhook.py`(Webhook 수신), `search.py`, `process.py`, `llm.py`, `cli.py`(명령)
 - `collector/radar/sources/`: 공공데이터포털 수집(`g2b_api`), 화면 대조(`registry`)
 - `extension/`: 크롬 익스텐션(MV3) — 대시보드, 사이드 패널, 알림, 나라장터 화면 공고번호 전송
+  - `fit_widget.js`·`fit_widget.css`: Fit Check 위젯(대시보드와 분리된 독립 파일)
 - `extension_page/`: 웹 페이지 내용과 관련 공고를 잇는 보조 익스텐션
 - `config.toml`: 기본 설정
   - 서버별 값은 같은 폴더의 `config.local.toml`(저장소 제외)에 적어 덮어쓰기
@@ -110,6 +116,9 @@ cd collector && ../.venv/bin/python -m radar serve
   - 키가 없으면 AI 단계(질의 해석·재순위·정밀 판정)만 건너뛰고 나머지 검색은 그대로 동작
 - 업데이트는 같은 폴더에서 `git pull` 후 `chrome://extensions`에서 새로고침
   - 익스텐션 폴더를 옮기거나 지우고 다시 받으면 새 익스텐션으로 인식되어 설정값(키·토큰)을 다시 입력해야 함
+- 기업 관계자 PC에서 Fit Check 쓰기: 대시보드 주소 끝에 `?fit=setup`을 붙이거나 `Alt+Shift+F` → '카드 파일 불러오기'로 역량 카드(TOML) 선택
+  - 카드 작성법: 저장소 `capability/README.md`(Adding a Company)
+  - 서버에서 기능 끄기: `config.toml`의 `[fit] enabled = false`
 
 ## Using an LLM Agent
 - 에이전트가 이 문서만으로 진행 가능한 범위: Setup 2~3단계(프로그램 설치, 가상환경, 패키지, 서버 실행, `/api/ping` 확인)
