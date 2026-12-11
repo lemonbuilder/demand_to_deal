@@ -101,24 +101,47 @@ function render() {
     ${res.summary ? `<div class="line">${esc(res.summary)}</div>` : ""}
     ${res.event ? `<div class="line">사건: ${esc(res.event)}${res.orgs?.length ? " · " + esc(res.orgs.join(", ")) : ""}</div>` : ""}
     <div class="muted2">AI 추출: ${res.ai === "used" ? "사용(Claude)" : res.ai === "off" ? "끔(규칙만)" : "실패, 규칙만 사용"}</div></div>`;
-  const topic = `<div class="card sec"><h2>주제<span class="muted2">공고 검색에 사용</span></h2>
-    <div class="kw">${res.keywords.map((k) => `<span>${esc(k)}</span>`).join("")}</div>
-    ${res.technologies?.length ? `<div class="muted2" style="margin-top:6px">기술: ${esc(res.technologies.join(", "))}</div>` : ""}
-    ${res.products?.length ? `<div class="muted2">제품·서비스: ${esc(res.products.join(", "))}</div>` : ""}
-    <div class="bar"><button id="find" class="primary">관련 공고 찾기</button><button id="addProfile">관심 프로필에 추가</button></div><div id="found"></div></div>`;
+  // ① 추출된 키워드·구문을 먼저 보여 주고, 고른 것만으로 B2G Radar 검색
+  const uniq = (a) => [...new Set(a.map((x) => String(x || "").trim()).filter(Boolean))];
+  const kws = uniq([...(res.keywords || []), ...(res.technologies || []), ...(res.products || [])]).slice(0, 24);
+  const phrases = uniq((res.sentences || []).map((x) => x.length > 70 ? x.slice(0, 68) + "…" : x)).slice(0, 6);
+  const pre = new Set(kws.slice(0, 4));
+  const topic = `<div class="card sec pick"><h2>추출된 키워드·구문<span class="muted2">눌러서 고르기</span></h2>
+    <div class="sub">키워드</div>
+    <div class="chips" id="kwChips">${kws.map((k) => `<button data-k="${esc(k)}" class="${pre.has(k) ? "on" : ""}">${esc(k)}</button>`).join("") || '<span class="muted2">추출된 키워드 없음</span>'}</div>
+    <div class="addk"><input id="kwAdd" placeholder="키워드 직접 추가 후 Enter" spellcheck="false"></div>
+    ${phrases.length ? `<div class="sub">구문 <span class="muted2">(고르면 뜻으로 비슷한 공고까지 찾음)</span></div>
+    <div class="phr" id="phChips">${phrases.map((x) => `<button data-p="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
+    <div class="bar"><button id="find" class="primary">선택한 내용으로 공고 찾기</button><span id="selN" class="muted2"></span></div>
+    <div id="found"></div></div>`;
   const props = res.proposals.length ? `<div class="card sec"><h2>카드 반영 제안<span class="muted2">승인한 항목만 추가</span></h2>
     ${res.proposals.map((p) => `<label class="prop"><input type="checkbox" data-p="${p.id}"><div><b>${esc(p.kind)}</b> ${esc(p.value)}<small>${esc(p.why)}${p.stale ? " · 이전 자료" : ""}</small></div></label>`).join("")}
     <div class="bar"><button id="apply">선택 항목 카드에 반영</button></div><div id="applyMsg" class="muted2"></div></div>`
     : (cl.type === "E" ? "" : `<div class="card sec muted2">${cl.mine === false ? "우리 회사 자료가 아니라 카드 제안이 없습니다." : "카드에 새로 넣을 항목이 없습니다."}</div>`);
   const partner = res.partner ? `<div class="card sec"><h2>공동수급 후보</h2><div class="line"><b>${esc(res.partner.name)}</b> · ${esc(res.partner.covers.join(", "))}</div>
     <div class="bar"><button id="addPartner">후보로 메모</button></div><div id="partnerMsg" class="muted2"></div></div>` : "";
-  $("#out").innerHTML = head + topic + props + partner;
+  const more = `<details class="card sec more"><summary>자료 유형 · 카드 반영 제안 · 관심 프로필</summary>${head}${props}${partner}
+    <div class="bar"><button id="addProfile">관심 프로필에 추가</button></div></details>`;
+  $("#out").innerHTML = topic + more;
+  const selCount = () => { const n = document.querySelectorAll("#kwChips .on, #phChips .on").length; $("#selN").textContent = n ? `${n}개 선택` : "하나 이상 고르세요"; $("#find").disabled = !n; };
+  $("#kwChips").onclick = (e) => { const b = e.target.closest("button"); if (b) { b.classList.toggle("on"); selCount(); } };
+  if ($("#phChips")) $("#phChips").onclick = (e) => { const b = e.target.closest("button"); if (b) { b.classList.toggle("on"); selCount(); } };
+  $("#kwAdd").onkeydown = (e) => {
+    if (e.key !== "Enter" || !e.target.value.trim()) return;
+    const b = document.createElement("button"); b.className = "on"; b.dataset.k = e.target.value.trim(); b.textContent = b.dataset.k;
+    $("#kwChips").append(b); e.target.value = ""; selCount();
+  };
+  selCount();
   $("#chips").onclick = async (e) => {
     const t = e.target.dataset?.t; if (!t) return;
     const c = await conf(); c.typeByHost[cur.host] = t; await save({ typeByHost: c.typeByHost });   // 이 사이트의 유형으로 기억
     run(t);
   };
-  $("#find").onclick = () => find({ keywords: res.keywords.slice(0, 8), description: res.sentences[0] || res.summary || "" }, "#found");
+  $("#find").onclick = () => {
+    const k = [...document.querySelectorAll("#kwChips .on")].map((x) => x.dataset.k);
+    const ph = [...document.querySelectorAll("#phChips .on")].map((x) => x.dataset.p.replace(/…$/, ""));
+    find({ keywords: k, description: ph.join(" ") }, "#found");
+  };
   $("#addProfile").onclick = addProfile;
   if ($("#apply")) $("#apply").onclick = applyCard;
   if ($("#addPartner")) $("#addPartner").onclick = addPartner;

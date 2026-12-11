@@ -136,11 +136,11 @@ def classify(url: str, title: str, text: str, meta: dict, my: dict) -> dict:
 
 # ---------------- 주제 ----------------
 _VERBY = re.compile(r"(했다|됐다|한다|된다|이다|였다|있다|없다|입니다|합니다|습니다|다고|했고|하는|되는|하여|밝혔다|전했다|말했다|"
-                    r"까지|부터|이기|하기|되기|으로|에서)$|^년")
+                    r"까지|부터|이기|하기|되기|으로|에서|으며|하며|하고|해서|했으며|았으며|었으며)$|^년")
 _PLACE = re.compile(r"[가-힣]{1,4}(리|동|읍|면|로|길)$")
 _PROV = re.compile(r"^(경상|전라|충청)(남|북)$")
 _QUAL = re.compile(r"(확인서|인증서|증명서|인증)$")     # 자격·인증 이름은 주제가 아니라 카드 제안으로만
-_GENERIC = {"기본계획", "추진계획", "세부계획", "계획", "정책", "발표", "추진", "방안", "회사소개", "기업소개", "회사", "기업", "소개", "주식회사", "보도자료", "기자", "홈페이지", "문의", "바로가기", "더보기"}
+_GENERIC = {"만드", "만들", "기본계획", "추진계획", "세부계획", "계획", "정책", "발표", "추진", "방안", "회사소개", "기업소개", "회사", "기업", "소개", "주식회사", "보도자료", "기자", "홈페이지", "문의", "바로가기", "더보기"}
 
 
 def _keywords(title: str, body: str, k: int = 12, drop: tuple = ()) -> list[str]:
@@ -150,11 +150,15 @@ def _keywords(title: str, body: str, k: int = 12, drop: tuple = ()) -> list[str]
     except Exception:
         n, df = 1, Counter()
     dropn = [d.replace(" ", "") for d in drop if d]
+    # 주소 속 시·군·구 이름(예: 경상남도 통영시)은 주제가 아니므로 뺌
+    places = set(re.findall(r"(?:도|특별시|광역시|자치시|자치도)\s+([가-힣]{1,4}(?:시|군|구))", (title or "") + "\n" + (body or "")))
+    norm = lambda t: t[:-1] if len(t) >= 4 and t.endswith("해") else t   # '업사이클링해' → '업사이클링'
+    toks = lambda x: [norm(t) for t in P._tokens(x)]
     ok = lambda t: (len(t) >= 2 and t not in P.STOP and t not in _GENERIC and not P.VERBISH.search(t) and not _VERBY.search(t)
                     and not _PLACE.fullmatch(t) and not _QUAL.search(t) and not _PROV.match(t) and not any(d and (d in t or t in d) for d in dropn)
-                    and df.get(t, 0) / max(n, 1) <= 0.2)
-    out = [t for t in P._tokens(title) if ok(t)][:4]
-    tf = Counter(t for t in P._tokens(body) if ok(t))
+                    and t not in places and df.get(t, 0) / max(n, 1) <= 0.2)
+    out = [t for t in toks(title) if ok(t)][:4]
+    tf = Counter(t for t in toks(body) if ok(t))
     scored = sorted(((math.log(1 + f) * (math.log((n + 1) / (df.get(t, 0) + 1)) + 1), t) for t, f in tf.items()), reverse=True)
     for _, t in scored:
         if len(out) >= k:

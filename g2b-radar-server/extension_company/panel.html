@@ -15,6 +15,14 @@
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chips button { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; }
   .chips button.on { background: linear-gradient(90deg,#9437FF,#FF2F92); color: #fff; border-color: transparent; }
+  .pick { border: 1.5px solid #9437FF; } .pick .sub { font-size: 11.5px; font-weight: 700; margin: 8px 0 4px; }
+  #kwChips button { font-size: 12px; padding: 4px 10px; }
+  #kwChips button.on, .phr button.on { background: #9437FF; color: #fff; border-color: #9437FF; }
+  .phr { display: grid; gap: 4px; } .phr button { text-align: left; font-size: 11.5px; padding: 5px 8px; border-radius: 8px; line-height: 1.35; white-space: normal; }
+  .addk input { margin-top: 6px; font-size: 12px; padding: 5px 8px; width: 100%; }
+  #find:disabled { opacity: .45; cursor: default; }
+  details.more summary { cursor: pointer; font-size: 12.5px; font-weight: 700; } details.more[open] summary { margin-bottom: 8px; }
+  details.more .card { box-shadow: none; }
   .kw { display: flex; flex-wrap: wrap; gap: 4px; } .kw span { font-size: 11px; background: var(--chip); border-radius: 999px; padding: 1px 8px; }
   .line { font-size: 12.5px; line-height: 1.55; margin: 4px 0; } .muted2 { color: var(--muted); font-size: 11.5px; }
   .warn { color: #FF2F92; font-size: 11.5px; font-weight: 600; }
