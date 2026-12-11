@@ -1,4 +1,5 @@
 import { api, getConf, store, won, dday, esc, reasonLine, isWeak, queryLine, SOURCE_LABEL, DEFAULTS } from "./api.js";
+import { initFit, fitCompany, saveFitCard, clearFitCard, fitBadge, fitPanel, fitTracks, inTrack, fitRank, trackLine, certView, marketView, fitsView } from "./fit_ui.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -33,7 +34,7 @@ function route() {
 function show(v) {
   $$("main > section").forEach((s) => s.classList.toggle("hidden", s.id !== "v-" + v));
   $$("nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === v));
-  ({ alerts: loadAlerts, saved: loadSaved, status: loadStatus, settings: loadSettings })[v]?.();
+  ({ alerts: loadAlerts, saved: loadSaved, certs: loadCerts, fits: loadFits, market: loadMarket, status: loadStatus, settings: loadSettings })[v]?.();
 }
 window.addEventListener("hashchange", route);
 
@@ -54,6 +55,7 @@ function spec() {
   };
 }
 function fill(s) {
+  setTrack(null);
   $("#kw").value = (s.keywords || []).join(", "); $("#desc").value = s.description || "";
   $(`input[name=km][value=${s.keyword_mode || "any"}]`).checked = true;
   $(`input[name=cb][value=${s.combine || "or"}]`).checked = true;
@@ -64,11 +66,36 @@ function fill(s) {
   $("#lic").value = s.license || ""; $("#rg").value = s.region || ""; $("#exkw").value = (s.exclude_keywords || []).join(", ");
 }
 
+// ---------------- 집중 사업 분야(역량 카드의 tracks) ----------------
+let track = null;         // 고른 분야 id
+function setTrack(id) {
+  track = id;
+  $("#trackOnlyBox").classList.toggle("hidden", !id);
+  $$("#tracks button").forEach((b) => { b.classList.toggle("on", b.dataset.track === id); b.setAttribute("aria-pressed", b.dataset.track === id); });
+}
+function drawTracks() {
+  const ts = fitTracks();
+  $("#trackRow").classList.toggle("hidden", !ts.length);
+  $("#tracks").innerHTML = ts.map((t) => `<button type="button" data-track="${esc(t.id)}">${esc(t.name)}</button>`).join("");
+  setTrack(ts.some((t) => t.id === track) ? track : null);
+  $$("#tracks button").forEach((b) => b.onclick = () => {
+    if (b.dataset.track === track) { setTrack(null); if (last) renderRows(false); return; }   // 다시 누르면 해제
+    const t = ts.find((x) => x.id === b.dataset.track), s = spec();
+    fill({ keywords: t.search, status: s.status, imminent_days: s.imminent_days, date_field: s.date_field, date_from: s.date_from, date_to: s.date_to });
+    $("#judge").checked = false;   // 분야 버튼으로 유료 정밀 판정을 자동 실행하지 않음(필요하면 체크 후 찾기)
+    setTrack(t.id);
+    $("#trackOnly").checked = true;
+    if (!$("#go").disabled) run();
+  });
+}
+$("#trackOnly").onchange = () => last && renderRows(false);
+
 async function run(e) {
   e?.preventDefault();
   const s = spec();
   if (!s.status.length) return status("마감 상태를 하나 이상 고르세요.");
   $("#go").disabled = true;
+  if (track) s.max_results = 3000;   // 화면에서 분야로 거르므로 앞 200건에서 잘리지 않게
   const judge = $("#judge").checked && (s.keywords.length || s.description);
   status('<span class="spinner"></span> 검색 기간 중 아직 받지 않은 공고 수집 중…(처음 검색하는 기간은 몇 분 걸릴 수 있음)');
   try {
@@ -88,9 +115,15 @@ function status(h) { $("#rstatus").innerHTML = h; }
 
 function renderRows(pending) {
   const hide = $("#hideBad").checked;
-  const list = last.results.filter((r) => !(hide && isWeak(r)));
+  let list = last.results.filter((r) => !(hide && isWeak(r)));
   const nBad = last.results.length - list.length;
-  status(`${last.count}건${nBad ? ` (관련 낮음·부적합 ${nBad}건 숨김)` : ""} · 기본 조건 통과 ${last.base_count.toLocaleString()}건 중` +
+  const nAll = list.length;
+  if (track) {
+    if ($("#trackOnly").checked) list = list.filter((r) => inTrack(r, track));
+    const rank = new Map(list.map((r) => [r, fitRank(r)]));
+    list.sort((a, b) => rank.get(a) - rank.get(b));   // 같은 판정 안에서는 서버가 준 순서 유지
+  }
+  status(`${list.length < nAll ? `이 분야 ${list.length}건 / 전체 ` : ""}${last.count}건${nBad ? ` (관련 낮음·부적합 ${nBad}건 숨김)` : ""} · 기본 조건 통과 ${last.base_count.toLocaleString()}건 중` +
     (lastUpdate ? ` · ${lastUpdate.slice(5, 16)} 수집 기준` : "") +
     (pending && !last.llm_note ? ' · <span class="spinner"></span> 재순위·Opus 정밀 판정 중(1~3분)' : "") +
     (queryLine(last.query) ? `<div class="small muted">${esc(queryLine(last.query))}</div>` : "") +
@@ -98,16 +131,18 @@ function renderRows(pending) {
   $("#rows").innerHTML = list.length ? list.map((r, i) => {
     const d = dday(r);
     return `<tr class="r" data-i="${last.results.indexOf(r)}">
-      <td><div class="t">${esc(r.title)}</div><div class="why">${esc(reasonLine(r))}</div>${r.work_note ? `<div class="small" style="color:var(--warn,#b26b00)">${esc(r.work_note)}</div>` : ""}
+      <td><div class="t">${esc(r.title)}</div><div class="why">${esc(reasonLine(r))}</div>${r.work_note ? `<div class="small" style="color:var(--warn,#b26b00)">${esc(r.work_note)}</div>` : ""}${trackLine(r)}
         <div class="small muted">${esc(r.org || "")}${r.demand_org && r.demand_org !== r.org ? ` · ${esc(r.demand_org)}` : ""}</div>
         <div class="small muted">${SOURCE_LABEL[r.source] || r.source} · ${esc(r.category || "")} · 공고 ${esc((r.posted_at || "").slice(0, 10))}${DOC_LABEL[r.doc_status] ? " · " + DOC_LABEL[r.doc_status] : ""}</div>
         <button type="button" class="ghost dbtn" data-detail="1">상세</button></td>
       <td class="num">${won(r.budget)}</td>
       <td><span class="badge ${d.cls}">${d.text}</span><div class="small muted">${esc((r.deadline_at || "").slice(5, 16))}</div></td>
+      <td class="fit-col">${fitBadge(r) || '<a class="small" href="#settings">카드 등록</a>'}</td>
       <td>${r.verdict ? `<span class="badge v${r.verdict}">${r.verdict}</span>` : r.rerank != null ? `<span class="small muted">관련 ${Math.round(r.rerank)}</span>` : '<span class="muted small">—</span>'}</td></tr>`;
-  }).join("") : `<tr><td colspan="4"><div class="empty">조건에 맞는 공고가 없습니다.</div></td></tr>`;
+  }).join("") : `<tr><td colspan="5"><div class="empty">${list.length < nAll ? "제목이 이 분야인 공고가 없습니다. '이 분야만'을 끄면 첨부에만 나온 공고도 볼 수 있습니다." : "조건에 맞는 공고가 없습니다."}</div></td></tr>`;
   $$("#rows tr.r").forEach((tr) => tr.addEventListener("click", (e) => {
     const r = last.results[tr.dataset.i];
+    if (e.target.closest("a")) return;                                     // '카드 등록' 링크
     if (e.target.closest("[data-detail]")) return openNotice(r.cid, r);   // '상세' 버튼: 기존 상세 창
     $$("#rows tr.r.sel").forEach((x) => x.classList.remove("sel")); tr.classList.add("sel");
     selectNotice(r);                                                       // 행 클릭: 특허 열만 바뀜
@@ -239,6 +274,7 @@ async function openNotice(cid, r = null) {
       <div class="muted small">${SOURCE_LABEL[n.source] || n.source} · ${esc(n.notice_no)}-${esc(n.notice_ord)} · ${esc(n.kind || "")}
         ${n.url ? ` · <a href="${esc(n.url)}" target="_blank">원문 공고 열기 ↗</a>` : ""}</div>
       ${r?.reason ? `<h2>판정 이유</h2><p>${esc(r.reason)}</p>${ev}` : ""}
+      ${fitPanel(n)}
       ${kh ? `<h2>키워드가 나온 곳</h2>${kh}` : ""}
       <dl class="kv">
         <dt>공고기관</dt><dd>${esc(n.org || "")}</dd><dt>수요기관</dt><dd>${esc(n.demand_org || "")}</dd>
@@ -301,6 +337,52 @@ async function loadSaved() {
   });
 }
 
+// ---------------- 참여 가능 공고 ----------------
+// AI 단계는 모두 끔: 키워드 검색만 하므로 비용이 들지 않음
+const searchFree = (keywords, status) => api("/api/search", { method: "POST", body: { judge: false, spec: { keywords, description: "", status, judge: false, understand: false, rerank: false, opus: false, max_results: 5000 } } });
+let fitsRun = 0;
+async function loadFits() {
+  const ts = fitTracks(), body = $("#fitsBody"), run = ++fitsRun;
+  if (!ts.length) { body.innerHTML = '<div class="card"><div class="empty">설정에서 회사 역량 카드를 등록하면 참여할 수 있는 공고를 모아 볼 수 있습니다. <a href="#settings">카드 등록</a></div></div>'; return; }
+  body.innerHTML = '<div class="card"><div class="empty">공고를 판정하는 중입니다. 1분쯤 걸릴 수 있습니다.</div></div>';
+  try {
+    const { results } = await searchFree([...new Set(ts.flatMap((t) => t.search))], ["imminent", "open"]);
+    if (run !== fitsRun) return;
+    body.innerHTML = fitsView(results);
+    const by = new Map(results.map((r) => [r.cid, r]));
+    $$("#fitsBody .ft-item").forEach((el) => {
+      el.onclick = () => openNotice(el.dataset.cid, by.get(el.dataset.cid));
+      el.onkeydown = (e) => e.key === "Enter" && el.onclick();
+    });
+  } catch (e) { if (run === fitsRun) body.innerHTML = `<div class="card"><div class="empty">공고를 불러오지 못했습니다: ${esc(e.message)}</div></div>`; }
+}
+
+// ---------------- 시장 리포트 ----------------
+let mkTrack = "", mkRun = 0;
+async function loadMarket(id = mkTrack) {
+  const ts = fitTracks(), body = $("#marketBody");
+  mkTrack = typeof id === "string" && ts.some((t) => t.id === id) ? id : ts[0]?.id || "";
+  $("#marketTabs").innerHTML = ts.map((t) => `<button type="button" data-mk="${esc(t.id)}" class="${t.id === mkTrack ? "on" : ""}">${esc(t.name)}</button>`).join("");
+  $$("#marketTabs button").forEach((b) => b.onclick = () => loadMarket(b.dataset.mk));
+  if (!mkTrack) { body.innerHTML = '<div class="card"><div class="empty">설정에서 회사 역량 카드를 등록하면 사업 분야별 시장 리포트를 볼 수 있습니다. <a href="#settings">카드 등록</a></div></div>'; return; }
+  const run = ++mkRun, t = ts.find((x) => x.id === mkTrack);
+  body.innerHTML = '<div class="card"><div class="empty">공고를 모으는 중입니다. 30초쯤 걸릴 수 있습니다.</div></div>';
+  try {
+    const d = await searchFree(t.search, ["closed", "imminent", "open"]);
+    if (run !== mkRun) return;   // 그사이 다른 분야를 눌렀으면 버림
+    body.innerHTML = marketView(d.results, t.id);
+    const c = $("#mkCopy");
+    if (c) c.onclick = async () => { await navigator.clipboard.writeText($$(".mk-lines li").map((x) => x.textContent).join("\n")); c.textContent = "복사됨"; };
+  } catch (e) { if (run === mkRun) body.innerHTML = `<div class="card"><div class="empty">리포트를 만들지 못했습니다: ${esc(e.message)}</div></div>`; }
+}
+
+// ---------------- 인증 준비 ----------------
+let certTab = "";
+function loadCerts() {
+  $("#certBody").innerHTML = certView(certTab, last?.results);
+  $$("#certBody [data-cert-tab]").forEach((b) => b.onclick = () => { certTab = b.dataset.certTab; loadCerts(); });
+}
+
 // ---------------- 수집 상태 ----------------
 async function loadStatus() {
   const st = await api("/api/status");
@@ -328,8 +410,27 @@ $("#runCollect").onclick = async () => { await api("/api/run/collect", { method:
 $("#runRecon").onclick = async () => { await api("/api/run/reconcile", { method: "POST" }); setTimeout(loadStatus, 5000); };
 
 // ---------------- 설정 ----------------
+function showCard(msg = "") {
+  const name = fitCompany();
+  $("#fitName").textContent = name ? `${name} 카드 사용 중` : "등록된 카드 없음";
+  $("#fitClear").hidden = !name;
+  $("#fitMsg").textContent = msg;
+  drawTracks();
+  if (last) renderRows(false);   // 이미 나온 검색 결과의 배지도 새 카드로 다시 그림
+}
+$("#fitPick").onclick = () => $("#fitFile").click();
+$("#fitFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";           // 같은 파일을 고친 뒤 다시 골라도 동작하게
+  if (!file) return;
+  try { await saveFitCard(await file.text()); showCard("저장했습니다."); }
+  catch (err) { showCard(`카드를 읽지 못했습니다: ${err.message}`); }
+};
+$("#fitClear").onclick = async () => { await clearFitCard(); showCard("카드를 지웠습니다."); };
+
 let ADMIN = false;
 async function loadSettings() {
+  showCard();
   const st = await api("/api/status").catch(() => null);
   const c = await getConf();
   $("#server").value = c.server; $("#token").value = c.token; $("#apiKey").value = c.apiKey; $("#secret").value = c.secret;
@@ -370,4 +471,6 @@ async function side() {
   } catch { $("#sideStatus").innerHTML = '<span class="err">로컬 서버 연결 안 됨</span>'; }
 }
 side(); setInterval(side, 60000);
+await initFit();
+drawTracks();
 route();

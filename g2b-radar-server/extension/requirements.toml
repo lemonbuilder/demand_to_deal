@@ -1,0 +1,138 @@
+# 목표 인증별 신청 조건 (2026-12 조사) — 카드와 비교해 갭을 보여 줌
+# check 종류 (코드가 카드로 판정):
+#   cert      : 카탈로그 인증 보유 (cert = id)
+#   min_years : 업력 n년 이상
+#   patent_within : 등록 n년 이내 특허 보유
+#   rd_within : 최근 n년 이내 완료한 국가R&D
+#   g2b       : 나라장터 입찰참가자격 등록
+#   product   : 제품 항목 값 (field = test_report | g2b_item_id | recycled_content | stage_ready)
+#   any_cert  : 카탈로그 인증 중 하나 보유 (certs = [...]) — 제품 단위면 제품 certs도 봄
+#   manual    : 사람이 확인·준비 (점수·평가·서류)
+# todo: 미충족·확인 필요일 때 할 일 / note: 참고
+# scope: company(회사 단위) | product(제품마다)
+
+# ======================= 회사 단위 =======================
+[[target]]
+id = "venture"
+name = "벤처기업확인서"
+scope = "company"
+cert = "venture"
+conditions = [
+  { check = "cert", cert = "sme", text = "중소기업", todo = "중소기업확인서 발급" },
+  { check = "manual", text = "확인 유형(벤처투자·연구개발·혁신성장 등) 요건 충족", todo = "신청한 유형의 요건·심사 결과 확인" },
+]
+
+[[target]]
+id = "women"
+name = "여성기업확인서"
+scope = "company"
+cert = "women"
+conditions = [
+  { check = "manual", text = "여성 대표·지배 요건 충족", todo = "심사 결과 확인 (처리기간 개정 입법예고: 7일 → 14일)" },
+]
+
+[[target]]
+id = "innobiz"
+name = "이노비즈(기술혁신형 중소기업)"
+scope = "company"
+cert = "innobiz"
+source = "이노비즈 선정 기준(기업마당), 중소기업 기술혁신 촉진법 제15조의2"
+conditions = [
+  { check = "cert", cert = "sme", text = "중소기업", todo = "중소기업확인서 발급" },
+  { check = "min_years", years = 3, text = "업력 3년 이상", todo = "업력 충족 시점까지 대기" },
+  { check = "manual", text = "온라인 자가진단(기술혁신시스템 1,000점) 650점 이상", todo = "이노비즈넷에서 자가진단 — 기술혁신능력·기술사업화능력·기술혁신경영능력·기술혁신성과 4개 분야" },
+  { check = "manual", text = "기술보증기금 현장평가 700점 이상 + 개별기술수준 B등급 이상", todo = "기술사업계획서·재무제표·연구개발 근거 자료 준비 (신규 수수료 약 77만원)" },
+]
+note = "유효기간 3년. 벤처확인 이후 다음 단계로 많이 진행"
+
+[[target]]
+id = "mainbiz"
+name = "메인비즈(경영혁신형 중소기업)"
+scope = "company"
+cert = "mainbiz"
+source = "메인비즈 제도 운영규정(중기부 고시)"
+conditions = [
+  { check = "cert", cert = "sme", text = "중소기업", todo = "중소기업확인서 발급" },
+  { check = "min_years", years = 3, text = "업력 3년 이상", todo = "업력 충족 시점까지 대기" },
+  { check = "manual", text = "온라인 자가진단 600점 이상", todo = "메인비즈 인증시스템에서 자가진단" },
+  { check = "manual", text = "현장평가(경영혁신 평가지표) 700점 이상", todo = "경영 제도·규정·인력·공정 자료 준비 (현장에서 실제 운영 확인)" },
+]
+note = "유효기간 3년"
+
+[[target]]
+id = "innovation_rd"
+name = "혁신제품 유형1 (우수연구개발 혁신제품)"
+scope = "company"
+cert = "innovation_product"
+track_status = false   # 카드의 '혁신제품 추진중'은 유형2(시제품) 경로라 이 목표 상태로 쓰지 않음
+source = "부처별 혁신제품 지정지침(산업부·중기부)"
+conditions = [
+  { check = "rd_within", years = 5, text = "최근 5년 이내 성공(보통 이상) 완료한 국가R&D 성과물", todo = "현재 해당 R&D 없음 — 진행 중 R&D 완료·사업화 후 가능. 그 전까지는 혁신시제품(유형2) 경로" },
+  { check = "manual", text = "부처별 신규지정 공고에 맞는 신청 자격(주관 부처 R&D 여부)", todo = "해수부·중기부·산업부 중 R&D를 한 부처의 혁신제품 공고 확인" },
+  { check = "manual", text = "공공성·혁신성 평가 통과", todo = "공공 수요처와 해결하는 공공 문제 정리" },
+]
+
+[[target]]
+id = "excellent_procurement"
+name = "우수조달물품 지정"
+scope = "company"
+cert = "excellent_procurement"
+source = "우수조달물품 지정관리 규정, 조달사업법 시행령 제30조"
+conditions = [
+  { check = "patent_within", years = 7, text = "기술요건: 등록 7년 이내 특허(또는 NEP·NET 등)가 적용된 제품", todo = "특허 회복 완료 → 등록일 카드에 기록. 또는 NEP·NET 인증 경로 검토" },
+  { check = "any_cert", certs = ["epc", "gr", "eco_label"], text = "품질요건: 성능인증·GR·환경표지 등 품질인증 1개 이상", todo = "GR 또는 환경표지 인증 취득" },
+  { check = "manual", text = "신용평가등급확인서", todo = "신용평가기관에서 발급" },
+  { check = "g2b", text = "나라장터 입찰참가자격 등록", todo = "나라장터 입찰참가자격 등록 — 모든 입찰·우수조달·혁신제품 계약의 전제" },
+]
+note = "혁신제품 시범사용 성공 판정 시 우수조달물품 심사 특례"
+
+# ======================= 제품 단위 =======================
+[[target]]
+id = "innovation_prototype"
+name = "혁신제품 유형2 (혁신시제품 · 공급자제안형)"
+scope = "product"
+cert = "innovation_product"
+source = "조달청 혁신장터, 혁신제품 지정 및 구매촉진 등에 관한 규정"
+conditions = [
+  { check = "product", field = "stage_ready", text = "실제 제작된 시제품", todo = "시제품 완성" },
+  { check = "manual", text = "신청분야 1개 선택(혁신성장 지원·국민생활문제 해결·정책지원 분야의 상세항목)", todo = "해양폐기물·순환경제 등 맞는 상세항목 하나로 신청" },
+  { check = "product", field = "test_report", text = "성능 근거 자료(공인 시험성적서 등)", todo = "공인 시험성적서 확보 — 혁신시제품: 혁신성·품질 평가 근거(원단·제품)" },
+  { check = "g2b", text = "나라장터 입찰참가자격 등록", todo = "나라장터 입찰참가자격 등록 — 모든 입찰·우수조달·혁신제품 계약의 전제" },
+  { check = "product", field = "g2b_item_id", text = "나라장터 물품 등록·물품식별번호", todo = "물품식별번호 발급 (지정 후 계약·시범구매에 필요)" },
+  { check = "manual", text = "공공성·혁신성 평가 통과", todo = "기존 제품 대비 혁신 요소와 공공기관 사용 장면 정리" },
+]
+note = "지정되면 3년(연장 시 최대 6년) 수의계약"
+
+[[target]]
+id = "gr"
+name = "GR 우수재활용제품 인증"
+scope = "product"
+cert = "gr"
+source = "우수재활용제품(GR) 인증요령, 한국자원순환산업인증원"
+conditions = [
+  { check = "manual", text = "해당 품목의 GR 품질인증기준(대상 품목) 존재", todo = "한국자원순환산업인증원(kociri.or.kr)에서 품목·기준 확인 — 기준이 없으면 기준 제정 요청부터" },
+  { check = "product", field = "recycled_content", text = "재활용 원료 함량·추적성 근거", todo = "굴패각 투입량·출처 기록(배합비, 원료 입고 기록)" },
+  { check = "product", field = "test_report", text = "품질기준 시험 결과", todo = "공인 시험성적서 확보 — GR: 해당 품목 GR 기준 시험항목" },
+  { check = "manual", text = "품질관리시스템 + 3단계 평가(서류 → 현장 → 종합)", todo = "생산 공장(협력 공장 포함) 품질관리 자료 준비" },
+]
+note = "인증 유효기간 4년. 녹색제품 의무구매·GR 제한경쟁·우수조달물품 품질요건"
+
+[[target]]
+id = "eco_label"
+name = "환경표지 인증"
+scope = "product"
+cert = "eco_label"
+source = "환경표지대상제품 및 인증기준(별표 1), 환경표지인증에 관한 업무규정"
+conditions = [
+  { check = "manual", text = "환경표지 대상 제품군 해당", todo = "후보 제품군의 인증기준 확인 (아래 후보)" },
+  { check = "product", field = "test_report", text = "인증기준(환경성·품질) 시험 결과", todo = "공인 시험성적서 확보 — 환경표지: 해당 EL 기준 시험항목" },
+  { check = "manual", text = "환경성·품질 기초자료 제출, 생산 사업장 전부 신청", todo = "협력 공장이 여럿이면 모두 포함" },
+]
+note = "처리기간 30일(자료보완·시험 기간 제외). 녹색제품 의무구매 대상"
+# 제품 이름 → 환경표지 후보 제품군 (적합 여부는 인증기준 확인 필요)
+el_candidates = [
+  { match = ["다이어리", "문구", "인조가죽"], codes = ["EL108 문구", "EL107 문서파일류", "EL106 사무용 종이 제품(속지)"] },
+  { match = ["타일", "블록", "판재"], codes = ["EL745 블록·타일·판재류"] },
+  { match = ["PP", "플라스틱", "합성수지"], codes = ["EL721 합성수지 제품"] },
+  { match = ["콘크리트", "플랜터", "벤치"], codes = ["EL743 무기성 토목·건축 자재"] },
+]

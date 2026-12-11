@@ -24,7 +24,8 @@
   .res-scroll { overflow: auto; }
   /* 넓은 화면: 세 열을 화면 높이에 고정하고 스크롤은 각 열 안에서만(공고 목록을 내려도 좌우 열은 그대로) */
   @media (min-width: 1281px) {
-    .search-grid { height: calc(100vh - 96px); align-items: stretch; }
+    .search-grid { height: calc(100vh - 96px); } .track-row:not(.hidden) + .search-grid { height: calc(100vh - 142px); }
+    .search-grid { align-items: stretch; }
     .search-grid > * { height: 100%; min-height: 0; }
     .filters, .pat { position: static; max-height: none; height: 100%; }
     .pat-zone { min-height: 0; }
@@ -70,6 +71,25 @@
   .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 13px; margin: 10px 0; }
   .kv dt { color: var(--muted); } .kv dd { margin: 0; }
   .evi { border-left: 3px solid var(--accent); padding: 6px 10px; margin: 6px 0; background: var(--accent-weak); border-radius: 0 6px 6px 0; font-size: 12.5px; }
+  #v-search th { white-space: nowrap; }
+  .fit-col { white-space: nowrap; } .fit-col .fit-sub { display: block; margin-top: 2px; }
+  .drawer h4 { font-size: 13px; margin: 12px 0 4px; }
+  .track-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; min-height: 32px; }
+  .track-chips button { border-radius: 999px; font-weight: 600; } .track-chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .track-line { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  #marketBody > .card, .mk-cols > .card { padding: 12px 16px; margin-bottom: 12px; } #marketBody h3 { margin: 0 0 8px; font-size: 14px; } #marketBody table { width: 100%; } #marketBody ul { margin: 6px 0 0; padding-left: 18px; }
+  .mk-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; } .mk-kpis .card { padding: 12px 16px; } .mk-kpis b { font-size: 20px; }
+  .ft-item { padding: 12px 16px; margin-bottom: 8px; cursor: pointer; } .ft-item:hover { border-color: var(--accent); } .ft-head { display: flex; justify-content: space-between; gap: 16px; } .ft-verdict { text-align: right; white-space: nowrap; } .ft-item .fit-sum { margin: 8px 0 0; }
+  #mkCopy { width: auto; flex: none; }
+  .mk-lines .row { display: flex; justify-content: space-between; align-items: center; } .mk-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .mk-kpis { grid-template-columns: 1fr 1fr; } .mk-cols { grid-template-columns: 1fr; } }
+  .mk-bar { display: block; width: 100%; min-width: 60px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .mk-bar i { display: block; height: 100%; background: var(--accent); }
+  .cert-todo ul { list-style: none; margin: 0; padding: 4px 14px; } .cert-todo li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .cert-todo li:last-child { border-bottom: 0; } .cert-todo li.top b { font-size: 14px; }
+  .cert-card { padding: 10px 14px; margin-bottom: 8px; } .cert-card summary { display: flex; gap: 10px; align-items: center; cursor: pointer; } .cert-card .grow { flex: 1; }
+  .fit-sum { margin: 8px 0; padding-left: 18px; }
+  .fit-checks { list-style: none; margin: 8px 0; padding: 0; }
+  .fit-checks li { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
   .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .stat { padding: 14px; } .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
   .op { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 12px; }
@@ -93,6 +113,9 @@
       <a href="#search" data-v="search">공고 검색</a>
       <a href="#alerts" data-v="alerts">알림 <span id="navAlert" class="badge imminent hidden"></span></a>
       <a href="#saved" data-v="saved">저장한 조건</a>
+      <a href="#fits" data-v="fits">참여 가능 공고</a>
+      <a href="#market" data-v="market">시장 리포트</a>
+      <a href="#certs" data-v="certs">인증 준비</a>
       <a href="#status" data-v="status">수집 상태</a>
       <a href="#settings" data-v="settings">설정</a>
     </nav>
@@ -103,6 +126,7 @@
     <!-- 검색 -->
     <section id="v-search">
       <h1>공고 검색</h1>
+      <div id="trackRow" class="track-row hidden"><span class="muted small">우리 사업 분야</span><div id="tracks" class="chips track-chips"></div></div>
       <div class="search-grid">
         <form class="card filters" id="f">
           <label class="f" for="kw">키워드 <span class="muted">(쉼표 구분)</span></label>
@@ -153,13 +177,14 @@
           <div class="toolbar">
             <span id="rstatus" class="muted">조건을 넣고 찾기를 누르세요. 첨부문서 전문까지 검색합니다.</span>
             <div class="chips">
+              <label class="chk hidden" id="trackOnlyBox" title="제목이 고른 사업 분야인 공고만 표시"><input type="checkbox" id="trackOnly" checked>이 분야만</label>
               <label class="chk"><input type="checkbox" id="hideBad" checked>부적합 숨김</label>
               <button class="ghost small" id="csv">CSV 내보내기</button>
             </div>
           </div>
           <div class="res-scroll">
             <table>
-              <thead><tr><th>공고</th><th class="num">예산</th><th>마감</th><th>판정</th></tr></thead>
+              <thead><tr><th>공고</th><th class="num">예산</th><th>마감</th><th title="우리 회사가 참가 자격을 갖췄는지(역량 카드 기준)">참여 판단</th><th title="검색 조건과 얼마나 맞는지">판정</th></tr></thead>
               <tbody id="rows"></tbody>
             </table>
           </div>
@@ -186,6 +211,25 @@
       <div class="card" id="savedList"></div>
     </section>
 
+    <!-- 참여 가능 공고 -->
+    <section id="v-fits" class="hidden">
+      <h1>참여 가능 공고</h1>
+      <div id="fitsBody" style="max-width:1080px"></div>
+    </section>
+
+    <!-- 시장 리포트 -->
+    <section id="v-market" class="hidden">
+      <h1>시장 리포트</h1>
+      <div id="marketTabs" class="chips track-chips" style="margin-bottom:14px"></div>
+      <div id="marketBody" style="max-width:1080px"></div>
+    </section>
+
+    <!-- 인증 준비 -->
+    <section id="v-certs" class="hidden">
+      <h1>인증 준비</h1>
+      <div id="certBody" style="max-width:1080px"></div>
+    </section>
+
     <!-- 수집 상태 -->
     <section id="v-status" class="hidden">
       <h1>수집 상태 <button class="ghost small" id="runCollect">지금 수집</button> <button class="ghost small" id="runRecon">대조 점검</button></h1>
@@ -203,6 +247,13 @@
     <!-- 설정 -->
     <section id="v-settings" class="hidden">
       <h1>설정</h1>
+      <div class="card" style="padding:16px;max-width:560px;margin-bottom:14px">
+        <label class="f" style="margin-top:0">회사 역량 카드 <span class="muted">(검색 결과의 '참여 판단'에 사용)</span></label>
+        <div class="row"><span id="fitName"></span><button type="button" class="fit ghost" id="fitClear" hidden>지우기</button><button type="button" class="fit" id="fitPick">카드 파일 선택</button></div>
+        <input id="fitFile" type="file" accept=".toml" hidden>
+        <p class="small muted">capability/cards 폴더의 .toml 파일을 고르세요. 이 브라우저에만 저장되고 서버로 보내지 않습니다. 파일을 고치면 다시 선택해야 반영됩니다.</p>
+        <div id="fitMsg" class="small" role="status"></div>
+      </div>
       <div class="card" style="padding:16px;max-width:560px">
         <label class="f">알림 시각 (하루 1~2회)</label>
         <div class="row"><input id="t1" type="time"><input id="t2" type="time"></div>

@@ -1,4 +1,5 @@
 import { api, won, dday, esc, reasonLine, isWeak, queryLine, SOURCE_LABEL } from "./api.js";
+import { initFit, fitBadge } from "./fit_ui.js";
 
 const $ = (s) => document.querySelector(s);
 const dash = (hash = "") => (globalThis.chrome?.tabs
@@ -31,7 +32,7 @@ function row(r) {
   const v = r.verdict ? `<span class="badge v${r.verdict}">${r.verdict}</span>` : r.rerank != null ? `<span class="small muted">관련 ${Math.round(r.rerank)}</span>` : "";
   return `<div class="result" data-cid="${esc(r.cid)}">
     <div class="t">${esc(r.title)}</div>
-    <div class="m"><span class="badge ${d.cls}">${d.text}</span>${v}
+    <div class="m"><span class="badge ${d.cls}">${d.text}</span>${v}${fitBadge(r)}
       <span>${esc(r.org || "")}</span><span>${won(r.budget)}</span><span>${SOURCE_LABEL[r.source] || r.source}</span></div>
     <div class="why">${esc(reasonLine(r))}</div></div>`;
 }
@@ -46,6 +47,7 @@ async function run(e) {
   if (!s.keywords.length && !s.description) { $("#sstatus").textContent = "키워드나 설명을 입력하세요."; return; }
   if (!s.status.length) { $("#sstatus").textContent = "마감 상태를 하나 이상 고르세요."; return; }
   $("#go").disabled = true;
+  await initFit();   // 대시보드에서 카드를 바꿨을 수 있으므로 검색할 때마다 다시 읽음
   const judge = $("#judge").checked;
   $("#sstatus").innerHTML = `<span><span class="spinner"></span> ${judge ? "후보를 찾고 Opus로 정밀 판정하는 중… (1~3분)" : "찾는 중…"}</span>`;
   $("#results").innerHTML = "";
