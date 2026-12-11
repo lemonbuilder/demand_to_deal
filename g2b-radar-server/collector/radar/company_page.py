@@ -266,9 +266,10 @@ AI_SCHEMA = {
             "required": ["client", "title", "year"], "additionalProperties": False}},
         "event": {"type": "string"},
         "search_terms": {"type": "array", "items": {"type": "string"}},
+        "phrases": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["company_name", "summary", "technologies", "products", "certifications", "licenses",
-                 "public_records", "event", "search_terms"],
+                 "public_records", "event", "search_terms", "phrases"],
     "additionalProperties": False,
 }
 AI_SYSTEM = """너는 공공 입찰(나라장터 용역) 탐색을 돕는 분석가다. 웹 페이지 본문에서 아래 항목을 한국어로 뽑는다.
@@ -280,7 +281,12 @@ AI_SYSTEM = """너는 공공 입찰(나라장터 용역) 탐색을 돕는 분석
 - certifications / licenses: 보유·획득했다고 적힌 인증·면허·등록 이름 그대로
 - public_records: 공공기관과의 계약·납품·수행 실적(발주처, 사업명, 연도)
 - event: 보도자료라면 사건 한 줄(수주·협약·인증·출시·투자 등), 아니면 빈 문자열
-- search_terms: 나라장터 용역 공고 제목·과업지시서에 실제로 쓰일 검색어 4~8개(너무 일반적인 말 단독 금지)"""
+- search_terms: 공고 검색용 키워드 8~14개. 나라장터 공고 제목·과업지시서에 실제로 쓰일 명사·명사구만
+  (예: '굴패각 재활용', '홍보물품 제작', '해양환경 교육'). 동사·어미·조사, 지명·주소, 회사명, 메뉴·버튼 글자,
+  '기술'·'사업'·'서비스' 같은 너무 일반적인 말 단독은 금지. 중요한 것부터
+- phrases: 이 페이지 내용과 맞는 공공사업을 찾기 위한 짧은 설명 구문 3~5개(각 15~40자, 명사형으로 끝맺음,
+  예: '굴패각 기반 친환경 소재 제품 제작·납품'). 페이지 문장을 그대로 베끼지 말고 공고에서 쓸 법한 말로
+본문에는 메뉴·푸터·저작권 문구 같은 잡음이 섞여 있을 수 있으니 무시한다."""
 
 
 def _ai_extract(url: str, title: str, body: str) -> dict | None:
@@ -360,7 +366,8 @@ def analyze(url: str, title: str, text: str, meta: dict, my: dict, type_override
         ex["licenses"] = list(dict.fromkeys(ex["licenses"] + ai["licenses"]))
         ex["public_records"] = ai["public_records"][:5]
         ex["event"] = ai["event"] or ex["event"]
-        kws = list(dict.fromkeys([t for t in ai["search_terms"] if t] + kws))[:12]
+        # Claude 결과만 키워드·구문으로 사용(규칙 추출은 Claude가 없거나 실패할 때만)
+        kws = list(dict.fromkeys(t.strip() for t in ai["search_terms"] if t and t.strip()))[:14] or kws
     pub = _pub_date(meta, body)
     stale = False
     if pub and ptype == "B":
@@ -377,7 +384,8 @@ def analyze(url: str, title: str, text: str, meta: dict, my: dict, type_override
         "classification": cls, "types": TYPES, "company_name": cname, "published": pub, "stale": stale,
         "summary": ex.get("summary", ""), "event": ex.get("event", ""), "orgs": ex.get("orgs", []),
         "products": ex.get("products", []), "technologies": ex.get("technologies", []),
-        "keywords": kws, "sentences": _sentences(body, kws),
+        "keywords": kws,
+        "sentences": ([x.strip() for x in ai.get("phrases", []) if x.strip()][:6] if ai_used else []) or _sentences(body, kws),
         "proposals": _proposals(ptype, cls.get("mine"), url, pub, stale, ex, kws, card),
         "partner": ({"name": cname, "covers": (ex.get("technologies") or kws)[:5], "source": url}
                     if ptype == "E" and cname else None),

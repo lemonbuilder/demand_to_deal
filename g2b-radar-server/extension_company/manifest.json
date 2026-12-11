@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "B2G Radar 기업 연결",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "보고 있는 웹 페이지(기업 소개·보도자료·홍보물·관심 주제)를 유형별로 분석해 역량 카드 제안과 관련 공공 입찰 공고를 B2G Radar에서 찾아 줍니다.",
   "action": {
     "default_title": "이 페이지를 B2G Radar와 연결"

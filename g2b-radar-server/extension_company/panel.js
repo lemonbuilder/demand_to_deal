@@ -106,8 +106,11 @@ function render() {
   const uniq = (a) => [...new Set(a.map((x) => String(x || "").trim()).filter(Boolean))];
   const kws = uniq([...(res.keywords || []), ...(res.technologies || []), ...(res.products || [])]).slice(0, 24);
   const phrases = uniq((res.sentences || []).map((x) => x.length > 70 ? x.slice(0, 68) + "…" : x)).slice(0, 6);
-  const pre = new Set(kws.slice(0, 4));
-  const topic = `<div class="card sec pick"><h2>추출된 키워드·구문<span class="muted2">눌러서 고르기</span></h2>
+  const pre = new Set(kws.slice(0, res.ai === "used" ? 5 : 4));
+  const aiNote = res.ai === "used" ? `<div class="ainote ok">Claude로 추출</div>`
+    : res.ai === "off" ? `<div class="ainote">Claude 키가 없어 규칙으로 추출(정확도 낮음) · [설정]에서 Claude API 키를 넣으세요</div>`
+    : `<div class="ainote">Claude 추출 실패(${esc(String(res.ai).replace(/^failed: /, ""))}) · 규칙으로 대신 추출</div>`;
+  const topic = `<div class="card sec pick"><h2>추출된 키워드·구문<span class="muted2">눌러서 고르기</span></h2>${aiNote}
     <div class="sub">키워드</div>
     <div class="chips" id="kwChips">${kws.map((k) => `<button data-k="${esc(k)}" class="${pre.has(k) ? "on" : ""}">${esc(k)}</button>`).join("") || '<span class="muted2">추출된 키워드 없음</span>'}</div>
     <div class="addk"><input id="kwAdd" placeholder="키워드 직접 추가 후 Enter" spellcheck="false"></div>

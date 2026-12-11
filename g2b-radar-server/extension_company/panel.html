@@ -15,7 +15,8 @@
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chips button { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; }
   .chips button.on { background: linear-gradient(90deg,#9437FF,#FF2F92); color: #fff; border-color: transparent; }
-  .pick { border: 1.5px solid #9437FF; } .pick .sub { font-size: 11.5px; font-weight: 700; margin: 8px 0 4px; }
+  .pick { border: 1.5px solid #9437FF; }
+  .ainote { font-size: 11px; margin: -2px 0 4px; color: #b98aff; } .ainote.ok { color: var(--muted, #8e8e93); } .pick .sub { font-size: 11.5px; font-weight: 700; margin: 8px 0 4px; }
   #kwChips button { font-size: 12px; padding: 4px 10px; }
   #kwChips button.on, .phr button.on { background: #9437FF; color: #fff; border-color: #9437FF; }
   .phr { display: grid; gap: 4px; } .phr button { text-align: left; font-size: 11.5px; padding: 5px 8px; border-radius: 8px; line-height: 1.35; white-space: normal; }
@@ -60,9 +61,9 @@
     <div class="help">카드는 이 브라우저에만 저장됩니다. 카드의 회사명·도메인으로 '우리 회사 자료'인지 판단합니다.</div>
   </div>
   <div class="card step">
-    <label class="f" for="apiKey" style="margin-top:0">④ Claude API 키 (선택)</label>
+    <label class="f" for="apiKey" style="margin-top:0">④ Claude API 키 (권장)</label>
     <input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
-    <div class="help">넣으면 페이지 항목 추출을 Claude(Haiku)로 보강합니다(페이지 1회 약 1원 미만). 비워 두면 규칙만으로 분석합니다. 이 브라우저에만 저장, 서버 저장 없음.</div>
+    <div class="help">넣으면 키워드·구문을 Claude(Haiku)로 추출합니다(페이지 1회 약 1~3원). 비워 두면 규칙으로만 추출해 정확도가 낮습니다. 이 브라우저에만 저장, 서버 저장 없음.</div>
   </div>
   <div class="actions"><button id="start" class="primary">저장하고 시작</button></div>
 </section>
