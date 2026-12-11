@@ -285,9 +285,20 @@ def embed_worker(stop: threading.Event):
             stop.wait(60)
 
 
+def _periodic_prepare():
+    """주기 수집(검색 즉시 응답용): 검색 요청과 같은 방식으로 지난 수집 이후 빈 구간만 받고(겹침 2시간, 하루 첫 회만 overlap_days 재조회),
+    기본 필터를 통과한 새 공고를 '첨부 받을 공고'로 표시해 뒤에서 첨부 판독·색인까지 미리 해 둔다."""
+    w = ensure_window(None)
+    from . import search as SR
+    SR.mark_wanted(None)
+    do_process()
+    return w
+
+
 def loop(stop: threading.Event):
     """1분마다 확인.
-    - 요청 없는 선제 수집은 하지 않는다. 서버를 켜도 수집하지 않는다.
+    - periodic = true 면 interval_minutes 마다 빈 구간만 수집하고 새 공고 첨부를 미리 읽어 둔다(_periodic_prepare).
+      false 면 요청 없는 선제 수집은 하지 않는다.
     - 검색 요청이 들어오면 그 조건의 기간(없으면 최근 default_days) 중 아직 받지 않은 구간만 수집·첨부 판독 후 응답.
     - 알림을 켠 조건이 있으면 알림 시각에 그 조건의 기간을 받은 뒤 판정·알림.
     - 받아 둔 공고의 처리(임베딩은 전용 작업자, 요소 추출·2차 보완은 15분마다)는 계속 이어서 한다."""
@@ -303,10 +314,10 @@ def loop(stop: threading.Event):
             due = last is None or (now - datetime.strptime(last, "%Y-%m-%d %H:%M:%S")).total_seconds() >= \
                 int(cfg["collect"]["interval_minutes"]) * 60
             if due and "collect" not in STATE["busy"]:
-                threading.Thread(target=lambda: (_safe(do_collect), _safe(do_process)), daemon=True).start()
+                threading.Thread(target=lambda: _safe(_periodic_prepare), daemon=True).start()
         hm = now.strftime("%H:%M")
         day = now.strftime("%Y-%m-%d")
-        # 요청 없는 선제 수집은 하지 않는다(수집은 검색 요청 때 그 조건의 기간만). 원본 정리만 하루 1회
+        # 원본 첨부 정리는 하루 1회
         key = f"cleanup {day}"
         if key not in fired and not _done_since("cleanup", day + " 00:00"):
             fired.add(key)

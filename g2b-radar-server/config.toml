@@ -5,10 +5,10 @@ port = 8765
 
 [collect]
 sources = ["g2b"]             # 수집·처리·검색 범위(2026-11-18 사용자 결정: 나라장터만, 고정)
-update_times = []            # 선제 수집 안 함(2026-12-07 사용자 결정: 검색 요청 때 그 조건의 기간만 수집, 서버를 켜도 수집하지 않음)
-refresh_read_seconds = 40    # 검색 시점 새 공고 첨부 판독 시간 제한(나머지는 뒤에서)
+update_times = []            # 정해진 시각 수집은 안 함(주기 수집은 아래 periodic)
+refresh_read_seconds = 5     # 검색 시점 새 공고 첨부 판독 시간 제한(나머지는 뒤에서). 2026-12-11 40→5(주기 수집이 미리 읽어 둠)
 refresh_on_search = true     # 검색 요청 시 그 자리에서 마지막 수집 이후분 수집·첨부 판독 후 응답
-periodic = false             # true 로 바꾸면 interval_minutes 주기 수집
+periodic = true              # interval_minutes 마다 빈 구간만 수집·첨부 판독(2026-12-11 사용자 결정: 검색 대기 단축)
 interval_minutes = 15
 batch = 300                  # 한 번 처리 때 임베딩·요소추출·2차 보완 각각의 상한(새 공고가 오래 기다리지 않게)
 overlap_days = 3             # 매 수집 때 다시 훑는 과거 구간(늦게 반영된 공고 대비)
