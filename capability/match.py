@@ -56,6 +56,8 @@ class MatchReport:
     joint_allowed: bool | None = None
     budget_note: str = ""
     to_review: list[str] = field(default_factory=list)   # 스킬(LLM) 단계에서 판단할 것
+    summary: list[str] = field(default_factory=list)     # 화면 맨 위 세 줄: 결론 · 막힌 것 · 해결 방법
+    notes: list[str] = field(default_factory=list)       # 요건이 아닌 참고 문구·절차 안내(판정에서 뺀 것)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -291,6 +293,29 @@ def _check_eligibility(item: str, card: CapabilityCard, today: date) -> Check:
     return Check(item, "자격요건", UNKNOWN, "문장형 요건 — 해석 필요", blocker=True)
 
 
+# 요건이 아니라 근거 규정 이름·제출 절차 안내인 문장 — 판정 줄에서 빼고 참고로만 둔다
+_REF_ONLY = re.compile(
+    r"^\s*[\d.)\s]*\(?(계약예규|기획재정부|조달청|행정안전부)[^)]*\)?\s*[^,.]{0,30}(요령|기준|규정|지침|고시|법률|시행령|시행규칙)\s*$"
+    r"|(에 따름|에 따른다|을 따름|를 따름|준용|참조|참고)\s*\.?$")
+_PROCEDURE = re.compile(r"사본|원본|제출 시|제출하여야|제출 가능|날인|서식|양식|교체하고자|승인을 받아|변경 시|별첨|첨부")
+
+
+# 거의 모든 공고에 들어가는 상투 문구(부정당업자 아님, 계약법 요건, 나라장터 등록 규정 안내, 보증금 등)
+_BOILER = re.compile(r"부도|파산|영업정지|결격|불이익|입찰\s*보증금|보증보험|이의가 없음|확약|무효입니다|무효로|등록취소|휴업|폐업|워크아웃|법정관리")
+
+
+def is_boilerplate(item: str) -> bool:
+    return bool(_GENERIC_ELIG.search(item) or _BOILER.search(item))
+
+
+def is_reference(item: str) -> bool:
+    return bool(_REF_ONLY.search(item))
+
+
+def is_procedure(item: str) -> bool:
+    return bool(_PROCEDURE.search(item))
+
+
 def _check_person(req: str, card: CapabilityCard) -> Check:
     have = [(p.role, x) for p in card.people for x in p.credentials + p.expertise]
     for role, x in have:
@@ -343,6 +368,7 @@ def match(facts: dict, card: CapabilityCard, cid: str = "", title: str = "", tod
     checks: list[Check] = []
     region_done = direct_done = False
     quals_done: set[str] = set()
+    notes: list[str] = []
 
     def add_quals(text: str, label: str | None = None) -> bool:
         ks = [k for k in find_quals(text) if k not in quals_done]
@@ -387,11 +413,29 @@ def match(facts: dict, card: CapabilityCard, cid: str = "", title: str = "", tod
             continue
         if direct_done and "직접생산" in e:
             continue
+        if is_reference(e) or is_procedure(e) or is_boilerplate(e):
+            notes.append(e)   # 나라장터 등록 여부는 아래에서 한 줄로 따로 판정
+            continue
         c = _check_eligibility(e, card, today)
         if not any(_n(c.item) == _n(x.item) for x in checks):
             checks.append(c)
+    unknown_people = []
     for p in facts.get("personnel") or []:
-        checks.append(_check_person(p, card))
+        if is_procedure(p) and not re.search(r"자격|경력\s*\d|년 이상|기술사|박사|석사|기사", p):
+            notes.append(p)
+            continue
+        c = _check_person(p, card)
+        if c.result == UNKNOWN:
+            unknown_people.append(p)
+        else:
+            checks.append(c)
+    if unknown_people:
+        # 확인 안 되는 인력 조건은 한 줄로 묶는다(줄마다 물음표가 붙으면 핵심이 묻힘)
+        checks.append(Check(f"투입 인력 조건 {len(unknown_people)}건", "인력", UNKNOWN,
+                            "공고문에서 자격·경력 확인 필요 — " + " / ".join(x[:40] for x in unknown_people),
+                            partner_fixable=True))
+    if card.g2b_registered is True and any(_GENERIC_ELIG.search(x) for x in notes) and not any("나라장터" in c.reason for c in checks):
+        checks.insert(0, Check("나라장터 입찰참가자격 등록", "자격요건", MET, "등록 기업"))
     if card.g2b_registered is False and not any("나라장터" in c.reason for c in checks):
         # 입찰뿐 아니라 전자견적·수의계약도 나라장터 등록 업체와 하는 것이 일반적
         checks.insert(0, Check("나라장터 입찰참가자격 등록", "자격요건", PARTIAL,
@@ -432,7 +476,7 @@ def match(facts: dict, card: CapabilityCard, cid: str = "", title: str = "", tod
             budget_note = f"예산 {budget:,}원"
 
     if hard:
-        verdict, why = "No-Go", "공동수급으로도 채울 수 없는 요건 미충족: " + ", ".join(c.item for c in hard)
+        verdict, why = "No-Go", "공동수급으로도 채울 수 없는 요건 미충족: " + ", ".join(short(c.item) for c in hard)
     elif excluded and fit < 0.3:
         verdict, why = "No-Go", "제외 분야(" + ", ".join(excluded) + ")이고 역량 겹침이 낮음"
     elif fit < 0.2 and not matched:
@@ -441,13 +485,13 @@ def match(facts: dict, card: CapabilityCard, cid: str = "", title: str = "", tod
         verdict, why = "검토 필요", "마감 전에 해결돼야 하는 것: " + ", ".join(c.reason.split(" —")[0] for c in pending)
     elif fixable:
         if joint is False:
-            verdict, why = "No-Go", "부족 요건이 있는데 공동수급 불가: " + ", ".join(c.item for c in fixable)
+            verdict, why = "No-Go", "부족 요건이 있는데 공동수급 불가: " + ", ".join(short(c.item) for c in fixable)
         elif joint is True:
             verdict, why = "조건부 Go(컨소시엄)", "부족 요건을 공동수급 파트너로 채우면 참여 가능"
         else:
             verdict, why = "검토 필요", "부족 요건 있음, 공동수급 허용 여부가 공고에 없음"
     elif any(c.blocker for c in unknown):
-        verdict, why = "검토 필요", "참여 자격을 가르는 요건 중 확인 안 된 것: " + ", ".join(c.item for c in unknown if c.blocker)
+        verdict, why = "검토 필요", "참여 자격을 가르는 요건 중 확인 안 된 것: " + ", ".join(short(c.item) for c in unknown if c.blocker)
     elif fit < 0.3:
         verdict, why = "검토 필요", "자격은 되지만 분야 겹침이 낮음"
     else:
@@ -478,10 +522,61 @@ def match(facts: dict, card: CapabilityCard, cid: str = "", title: str = "", tod
         to_review.append(f"평가 가점: {g} — " + (", ".join(held) + " 보유" if held else ", ".join(pending) or "보유 없음"))
     if facts.get("evaluation"):
         to_review.append(f"평가 방식: {facts['evaluation']} — 유사실적·정성평가 근거 매핑")
-    return MatchReport(cid=cid, title=title, verdict=verdict, verdict_reason=why, fit_score=fit,
-                       matched_keywords=matched, missing_keywords=missing, excluded_hits=excluded,
-                       checks=checks, partner_needs=partner_needs, joint_allowed=joint,
-                       budget_note=budget_note, to_review=to_review)
+    r = MatchReport(cid=cid, title=title, verdict=verdict, verdict_reason=why, fit_score=fit,
+                    matched_keywords=matched, missing_keywords=missing, excluded_hits=excluded,
+                    checks=checks, partner_needs=partner_needs, joint_allowed=joint,
+                    budget_note=budget_note, to_review=to_review, notes=notes)
+    r.summary = summarize(r)
+    return r
+
+
+def short(item: str, n: int = 30) -> str:
+    t = re.sub(r"^\s*[\d가-힣]{0,2}[.)]\s*|^[○❍ㅇ①-⑩\-·\s]+", "", item).strip()
+    return t if len(t) <= n else t[:n] + "…"
+
+
+def summarize(r: MatchReport) -> list[str]:
+    """화면 맨 위에 둘 세 줄. 결론 / 막힌 것 / 해결 방법."""
+    blocked = [c for c in r.checks if c.blocker and c.result in (UNMET, PARTIAL)]
+    lines = [f"결론: {r.verdict} — {r.verdict_reason}"]
+    if blocked:
+        lines.append("막힌 것: " + ", ".join(dict.fromkeys(short(c.item) for c in blocked)))
+    else:
+        lines.append("막힌 것: 없음" + (f" (확인할 것 {sum(c.result == UNKNOWN for c in r.checks)}개)"
+                                        if any(c.result == UNKNOWN for c in r.checks) else ""))
+    fixes = []
+    if any("나라장터" in c.reason for c in blocked):
+        fixes.append("마감 전 나라장터 입찰참가자격 등록")
+    fixes += [x.split(" — ")[1].replace("후보: ", "") + "와 공동수급(" + x.split(" — ")[0] + ")"
+              for x in r.partner_needs if " — 후보: " in x]
+    fixes += [f"{x.split(' — ')[0]} 보유 업체 찾기" for x in r.partner_needs if "탐색 필요" in x]
+    if r.verdict == "No-Go" and not fixes:
+        fixes.append("이 공고는 건너뛰기")
+    lines.append("해결: " + (" · ".join(fixes) if fixes else "바로 준비 가능"))
+    return lines
+
+
+# ---------------- 제목만으로 1차 판정 ----------------
+_SERVICE_NOISE = re.compile(r"수집\s*[·ㆍ,및]?\s*운반|운송|위탁\s*처리|처리\s*용역|폐기물\s*처리|음식물|생활폐기물|청소|경비|단가계약"
+                            r"|선별|대행|유지\s*보수|소각|감량기|랜더링|하수|감독권한|건설사업관리")
+
+
+def quick_screen(title: str, card: CapabilityCard, agency: str = "", budget: int | None = None) -> dict:
+    """요소 추출 전에도 목록의 '판정' 칸을 채우기 위한 1차 분류(제목·기관·예산만 사용, AI 호출 없음).
+    관심 / 제외 / 보류 중 하나와 이유를 돌려준다."""
+    t = _n(title)
+    ex = [x for x in card.preferences.exclude_keywords if _n(x) in t]
+    noise = _SERVICE_NOISE.search(title)
+    hits = [k for k in card.all_keywords() if len(_n(k)) >= 2 and _n(k) in t]
+    if ex or (noise and len(hits) <= 1):
+        why = ", ".join(ex) if ex else noise.group(0)
+        return {"label": "제외", "reason": f"제외 분야 표현({why})", "keywords": hits}
+    pref = card.preferences
+    if budget and pref.max_budget_krw and budget > pref.max_budget_krw:
+        return {"label": "보류", "reason": f"예산 {budget:,}원 — 선호 상한 초과", "keywords": hits}
+    if hits:
+        return {"label": "관심", "reason": "제목에 우리 키워드: " + ", ".join(hits[:4]), "keywords": hits}
+    return {"label": "보류", "reason": "제목만으로는 판단 어려움 — 요소 추출 후 다시 판정", "keywords": []}
 
 
 # ---------------- 보고서 ----------------
@@ -490,6 +585,8 @@ ICON = {MET: "✅", PARTIAL: "🟡", UNMET: "❌", UNKNOWN: "❔"}
 
 def render_markdown(r: MatchReport, facts: dict, card: CapabilityCard, today: date | None = None) -> str:
     L = [f"# 참여 판단: {r.title or r.cid}", ""]
+    if r.summary:
+        L += [f"> {x}  " for x in r.summary] + [""]
     if r.cid:
         L.append(f"- 공고: `{r.cid}`")
     age = business_age(card.company.founded, today or date.today())
@@ -521,4 +618,6 @@ def render_markdown(r: MatchReport, facts: dict, card: CapabilityCard, today: da
         L += ["", "## 컨소시엄 파트너 조건"] + [f"- {x}" for x in r.partner_needs]
     if r.to_review:
         L += ["", "## 사람·AI가 추가로 판단할 것"] + [f"- {x}" for x in r.to_review]
+    if r.notes:
+        L += ["", "## 참고 (요건 아님: 근거 규정·제출 절차)"] + [f"- {x}" for x in r.notes]
     return "\n".join(L) + "\n"
