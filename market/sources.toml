@@ -1,0 +1,58 @@
+# 공공시장 리포트 — 데이터 출처 설정 (2026-12 조사)
+# 모두 공공데이터포털(data.go.kr) 조달청 오픈API. 서비스마다 '활용신청'이 따로 필요하고, 같은 인증키 하나로 씀.
+# '확인 필요'가 붙은 값은 실제 키로 첫 호출(python -m market probe)을 해 보고 고친다.
+
+[api]
+window_days = 7          # 2026-11-10부터 계약·낙찰 정보는 한 번에 7일까지만 조회 가능
+rows_per_page = 100
+pause_sec = 0.3          # 호출 사이 쉬는 시간 — 일일 호출 한도 보호
+retries = 3
+
+# ---------------- 계약정보: 누가, 얼마에, 어떤 방식으로 샀나 ----------------
+[contracts]
+base = "https://apis.data.go.kr/1230000/ao/CntrctInfoService"
+date_params = ["inqryBgnDt", "inqryEndDt"]   # YYYYMMDDHHMM 12자리 (8자리는 거절됨)
+inqry_div = "1"
+# 업무구분별 오퍼레이션
+ops = { "물품" = "getCntrctInfoListThng", "용역" = "getCntrctInfoListServc" }   # 용역 이름 확인 필요
+# 응답 필드 후보 — 앞에서부터 처음 값이 있는 것을 씀 (확인 필요)
+[contracts.fields]
+id = ["untyCntrctNo", "cntrctNo"]
+name = ["cntrctNm"]
+date = ["cntrctCnclsDate", "cntrctDate", "cntrctCnclsDt"]
+method = ["cntrctCnclsMthdNm", "cntrctMthdNm"]
+amount = ["totCntrctAmt", "thtmCntrctAmt", "cntrctAmt"]
+agency = ["cntrctInsttNm"]
+demand_list = ["dminsttList"]      # '[순번^코드^기관명…]' 형태로 묶여 옴
+vendor_list = ["corpList"]         # '[순번^…^업체명…]' 형태로 묶여 옴
+
+# ---------------- 낙찰정보: 누가, 몇 곳과 겨뤄, 몇 %에 따냈나 ----------------
+[awards]
+base = "https://apis.data.go.kr/1230000/as/ScsbidInfoService"
+date_params = ["inqryBgnDt", "inqryEndDt"]
+inqry_div = "1"
+ops = { "물품" = "getScsbidListSttusThng", "용역" = "getScsbidListSttusServc" }   # 확인 필요
+[awards.fields]
+id = ["bidNtceNo"]
+name = ["bidNtceNm"]
+date = ["rlOpengDt", "fnlSucsfDate"]
+bidders = ["prtcptCnum"]           # 참가업체수
+winner = ["bidwinnrNm"]            # 최종낙찰업체명
+amount = ["sucsfbidAmt"]           # 최종낙찰금액
+rate = ["sucsfbidRate"]            # 최종낙찰률(%) = 낙찰금액 ÷ 예정가격
+demand = ["dminsttNm"]
+
+# ---------------- 조달통계: 시장 전체 크기 (월 단위) ----------------
+# 공공데이터포털에 '성능 문제로 일시 중단' 공지가 있었음(2026-12) — 재개 여부 확인 필요
+[stats]
+base = "https://apis.data.go.kr/1230000/at/PubPrcrmntStatInfoService"
+note = "품목 및 서비스별 실적(prdctClsfcNm), 계약방법별 현황 — 월 범위 srchBssYmBgn/srchBssYmEnd(YYYYMM)"
+
+# ---------------- 품목 묶음: 계약명에서 찾을 말 ----------------
+# 계약정보의 품목분류명은 빈 값이 많아, 계약명(cntrctNm) 키워드로 품목을 가린다
+[segments]
+"다이어리·기념품" = { include = ["다이어리", "수첩", "플래너", "기념품", "홍보물품", "판촉물"], exclude = ["인쇄용지"] }
+"조경시설물" = { include = ["벤치", "플랜터", "화분대", "조경시설물", "휴게시설", "파고라"], exclude = [] }
+"타일·마감재" = { include = ["타일", "마감재", "내장재", "외장재", "보드"], exclude = ["타일카펫"] }
+"교구·교보재" = { include = ["교구", "교보재", "교재", "체험키트", "교육용"], exclude = [] }
+"해양환경 교육·체험" = { include = ["해양교육", "해양환경", "체험", "환경교육"], exclude = [] }
