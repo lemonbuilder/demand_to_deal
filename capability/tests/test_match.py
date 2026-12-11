@@ -195,3 +195,53 @@ def test_tile_recycled_content_recorded():
     g = next(x for x in analyze(CARD_FILE, TODAY) if x.target_id == "gr" and "타일" in x.subject)
     res = {l.text[:6]: l.result for l in g.lines}
     assert res["재활용 원료"] == OK and res["품질기준 시"] == NO
+
+
+# ---- 데모 영상에서 나온 문제 재현 (2026-12-11) ----
+def test_video_notice_hides_reference_and_procedure_lines():
+    import json
+    from capability.match import UNKNOWN
+    d = json.load(open(Path(__file__).parent.parent / "examples" / "notice_v_video.json"))
+    card = CARD_FILE
+    r = match(d["facts"], card, d["cid"], d["title"])
+    items = [c.item for c in r.checks]
+    assert not any("공동계약운용요령" in x for x in items)          # 근거 규정 이름은 요건이 아님
+    assert not any("사본으로 제출" in x for x in items)              # 제출 절차 안내도 요건이 아님
+    assert sum(c.result == UNKNOWN for c in r.checks) <= 1           # 물음표 줄줄이 → 한 줄
+    assert any("공동계약운용요령" in x for x in r.notes)
+    assert len(r.summary) == 3 and r.summary[0].startswith("결론:")
+    assert "경상국립대" in r.summary[2] and "나라장터" in r.summary[2]
+
+
+def test_quick_screen_titles_from_demo():
+    from capability import quick_screen
+    card = CARD_FILE
+    out = {t: quick_screen(t, card)["label"] for t in [
+        "2027년 재활용사업소 설.추석 등 차량지원을 위한 재활용품 및 잔재물 운송 용역 단가계약",
+        "화성직업훈련교도소 음식물류폐기물 처리 용역",
+        "생활폐기물 수집·운반 대행 용역",
+        "제2차 수산부산물 재활용 기본계획",
+        "2027 해양환경 교육 체험 프로그램 운영",
+        "청사 전기설비 정기점검",
+        "2027년 재활용품 선별·처리 대행 용역",
+        "(긴급)2027년 RFID기반 생물학적 재활용시설(감량기) 유지보수 용역"]}
+    assert out["2027년 재활용품 선별·처리 대행 용역"] == "제외"
+    assert out["(긴급)2027년 RFID기반 생물학적 재활용시설(감량기) 유지보수 용역"] == "제외"
+    assert out["2027년 재활용사업소 설.추석 등 차량지원을 위한 재활용품 및 잔재물 운송 용역 단가계약"] == "제외"
+    assert out["화성직업훈련교도소 음식물류폐기물 처리 용역"] == "제외"
+    assert out["생활폐기물 수집·운반 대행 용역"] == "제외"
+    assert out["제2차 수산부산물 재활용 기본계획"] == "관심"
+    assert out["2027 해양환경 교육 체험 프로그램 운영"] == "관심"
+    assert out["청사 전기설비 정기점검"] == "보류"
+
+
+def test_boilerplate_clauses_are_not_blockers():
+    facts = {"budget_krw": 50000000, "eligibility": [
+        "나. 「국가를 당사자로 하는 계약에 관한 법률」 제27조 및 동법 시행령 제76조에 의한 부정당업자로 입찰참가자격을 제한 받은 자는 제외",
+        "❍ 공고일 기준으로 등록취소, 휴업, 폐업 등 행정처분을 받은 업체는 응모할 수 없으며",
+        "입찰금액의 5/100에 해당하는 입찰 보증금을 납부하여야 함",
+        "국가종합전자조달시스템 입찰참가자격등록규정에 따라 마감일 전일까지 나라장터에 등록한 자"],
+        "tech_keywords": ["기념품"], "domains": ["홍보"]}
+    r = match(facts, CARD_FILE, "t", "판촉물 제작")
+    assert [c.item for c in r.checks if c.blocker and c.result != MET] == ["나라장터 입찰참가자격 등록"]
+    assert len(r.notes) == 4

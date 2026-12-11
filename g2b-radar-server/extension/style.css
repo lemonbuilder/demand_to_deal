@@ -36,6 +36,9 @@ label.f { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4
 .badge.imminent { background: var(--warn-weak); color: var(--warn); } .badge.open { background: var(--ok-weak); color: var(--ok); }
 .badge.closed { background: var(--chip); color: var(--muted); } .badge.v적합 { background: var(--ok-weak); color: var(--ok); }
 .badge.v부분적합 { background: var(--warn-weak); color: var(--warn); } .badge.v부적합 { background: var(--bad-weak); color: var(--bad); }
+.badge.fit-go { background: var(--ok-weak); color: var(--ok); } .badge.fit-cond { background: var(--accent-weak); color: var(--accent); }
+.badge.fit-check { background: var(--warn-weak); color: var(--warn); } .badge.fit-no { background: var(--bad-weak); color: var(--bad); }
+.badge.fit-pre { background: transparent; outline: 1px dashed currentColor; outline-offset: -1px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .muted { color: var(--muted); } .small { font-size: 12px; } .hidden { display: none !important; }
 .result { padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
