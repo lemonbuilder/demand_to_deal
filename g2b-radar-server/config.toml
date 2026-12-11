@@ -21,6 +21,9 @@ max_file_mb = 200
 imminent_days = 7            # '마감 임박' 기준
 
 [llm]
+enabled = true               # Claude 사용 여부 전체 스위치(false 면 어떤 경우에도 호출 안 함)
+search_ai = false            # 2026-12-11 사용자 결정: 검색 AI 단계(질의 해석·재순위·Opus 정밀 판정)는 키가 있어도 끔
+                             # 그 외(Fit Check 공고 요소 추출, 페이지·기업 자료 분석)는 개인 키가 있을 때만 Claude, 없으면 규칙 기반
 backend = "api"              # 팀 서버: Anthropic API. 키는 서버에 두지 않고 각 사용자가 화면 설정에 개인 키 입력(요청마다 X-Anthropic-Key)
 server_key = false           # true 면 키 없는 요청에 서버 환경변수 ANTHROPIC_API_KEY 사용. false: 키 없으면 AI 단계(해석·재순위·판정·요소 추출) 생략
 extract_model = "claude-haiku-5-5"
@@ -72,3 +75,8 @@ show_min = 10                # 최소 표시 수(기준을 넘는 특허가 적�
 show_max = 50                # 기준을 넘는 특허가 많으면 모두 표시(최대)
 min_sim = 0.50               # 공고와 비교한 기준값(이 값 미만 제외, 화면에는 표시하지 않음). 2026-12-11 실제 공고 시험으로 정함
 key_expires = "2026-12-31"   # 현재 KIPRIS 키 사용 기한
+
+[fit]
+# 참여 판단(Fit Check): 저장소의 capability 모듈로 기업 역량 카드 × 공고 판정. 끄면 연동 전(radar-v0.3.1)과 같은 동작
+enabled = true
+capability_path = "../capability"   # g2b-radar-server 기준 상대 경로(없으면 기능 자동 꺼짐)

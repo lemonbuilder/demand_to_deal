@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>B2G Radar 기업 연결</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding: 0 0 40px; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  .brand { display: flex; align-items: center; gap: 6px; font-weight: 800; } .brand img { width: 18px; height: 18px; } .brand .sp { flex: 1; }
+  .page { margin-top: 6px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .bar button { padding: 4px 10px; font-size: 12px; }
+  #out { padding: 10px; display: grid; gap: 10px; }
+  .sec { padding: 10px 12px; } .sec h2 { font-size: 13.5px; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips button { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; }
+  .chips button.on { background: linear-gradient(90deg,#9437FF,#FF2F92); color: #fff; border-color: transparent; }
+  .pick { border: 1.5px solid #9437FF; }
+  .ainote { font-size: 11px; margin: -2px 0 4px; color: #b98aff; } .ainote.ok { color: var(--muted, #8e8e93); } .pick .sub { font-size: 11.5px; font-weight: 700; margin: 8px 0 4px; }
+  #kwChips button { font-size: 12px; padding: 4px 10px; }
+  #kwChips button.on, .phr button.on { background: #9437FF; color: #fff; border-color: #9437FF; }
+  .phr { display: grid; gap: 4px; } .phr button { text-align: left; font-size: 11.5px; padding: 5px 8px; border-radius: 8px; line-height: 1.35; white-space: normal; }
+  .addk input { margin-top: 6px; font-size: 12px; padding: 5px 8px; width: 100%; }
+  #find:disabled { opacity: .45; cursor: default; }
+  details.more summary { cursor: pointer; font-size: 12.5px; font-weight: 700; } details.more[open] summary { margin-bottom: 8px; }
+  details.more .card { box-shadow: none; }
+  .kw { display: flex; flex-wrap: wrap; gap: 4px; } .kw span { font-size: 11px; background: var(--chip); border-radius: 999px; padding: 1px 8px; }
+  .line { font-size: 12.5px; line-height: 1.55; margin: 4px 0; } .muted2 { color: var(--muted); font-size: 11.5px; }
+  .warn { color: #FF2F92; font-size: 11.5px; font-weight: 600; }
+  .prop { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; padding: 5px 0; border-top: 1px solid var(--line); }
+  .prop:first-of-type { border-top: 0; } .prop small { display: block; color: var(--muted); font-size: 11px; }
+  .res { display: block; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12.5px; color: inherit; text-decoration: none; }
+  .res:hover { background: var(--accent-weak); } .res .m { font-size: 11px; color: var(--muted); }
+  .vb { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 0 6px; margin-right: 4px; }
+  .vb.go { background: #00DB82; color: #003620; } .vb.cond { background: #c49bff; color: #2a0a55; }
+  .vb.no { background: #ff6fb3; color: #4a0024; } .vb.rev { background: #c7c7cc; color: #222; }
+  #setup { padding: 14px 12px; } #setup h1 { font-size: 16px; margin: 0 0 4px; }
+  .step { padding: 12px; margin-top: 12px; } .help { font-size: 11.5px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+  .actions { display: grid; gap: 8px; margin-top: 14px; } .actions button { padding: 9px; font-size: 13.5px; }
+  #ping { font-size: 12px; margin-top: 6px; } .okc { color: var(--ok); } .noc { color: var(--bad); }
+</style>
+</head>
+<body>
+<section id="setup" class="hidden">
+  <h1>B2G Radar 기업 연결 · 설정</h1>
+  <div class="small muted">기업 소개·보도자료·홍보물·관심 주제 페이지를 분석해 역량 카드 제안과 관련 공고를 찾아 줍니다.</div>
+  <div class="card step">
+    <label class="f" for="server" style="margin-top:0">① 레이더 서버 주소</label>
+    <input id="server" placeholder="관리자에게 받은 서버 주소" spellcheck="false">
+    <label class="f" for="token">② 개인 토큰</label>
+    <input id="token" placeholder="관리자에게 받은 토큰(내 PC 서버는 local)" spellcheck="false">
+    <button id="test" style="margin-top:8px;font-size:12px">연결 확인</button>
+    <div id="ping"></div>
+  </div>
+  <div class="card step">
+    <label class="f" style="margin-top:0">③ 우리 회사 역량 카드 (TOML)</label>
+    <div class="bar"><button id="cardLoad">카드 파일 불러오기</button><span id="cardName" class="muted2"></span></div>
+    <input type="file" id="cardFile" accept=".toml" hidden>
+    <label class="f" for="domain">회사 홈페이지 도메인 (선택)</label>
+    <input id="domain" placeholder="예: example.co.kr" spellcheck="false">
+    <div class="help">카드는 이 브라우저에만 저장됩니다. 카드의 회사명·도메인으로 '우리 회사 자료'인지 판단합니다.</div>
+  </div>
+  <div class="card step">
+    <label class="f" for="apiKey" style="margin-top:0">④ Claude API 키 (권장)</label>
+    <input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+    <div class="help">넣으면 키워드·구문을 Claude(Haiku)로 추출합니다(페이지 1회 약 1~3원). 비워 두면 규칙으로만 추출해 정확도가 낮습니다. 이 브라우저에만 저장, 서버 저장 없음.</div>
+  </div>
+  <div class="actions"><button id="start" class="primary">저장하고 시작</button></div>
+</section>
+
+<section id="main" class="hidden">
+  <header>
+    <div class="brand"><img src="icons/48.png" alt="">기업 ↔ 공고 연결<span class="sp"></span><span id="who" class="badge"></span><button id="gear" class="ghost" style="padding:2px 6px">설정</button></div>
+    <div class="page" id="page">툴바의 아이콘을 누르면 지금 보고 있는 페이지를 분석합니다.</div>
+    <div class="bar"><button id="again">다시 분석</button><button id="profileBtn" class="ghost">관심 프로필</button><button id="radar" class="ghost">B2G Radar 열기</button></div>
+  </header>
+  <div id="out"></div>
+</section>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

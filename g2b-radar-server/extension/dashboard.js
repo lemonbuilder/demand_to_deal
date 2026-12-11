@@ -97,7 +97,7 @@ function renderRows(pending) {
     "");   // AI 단계 생략 안내(llm_note)는 화면에 표시하지 않음(2026-12-11 사용자 결정), 내부 판단에만 사용
   $("#rows").innerHTML = list.length ? list.map((r, i) => {
     const d = dday(r);
-    return `<tr class="r" data-i="${last.results.indexOf(r)}">
+    return `<tr class="r" data-i="${last.results.indexOf(r)}" data-cid="${esc(r.cid)}">
       <td><div class="t">${esc(r.title)}</div><div class="why">${esc(reasonLine(r))}</div>${r.work_note ? `<div class="small" style="color:var(--warn,#b26b00)">${esc(r.work_note)}</div>` : ""}
         <div class="small muted">${esc(r.org || "")}${r.demand_org && r.demand_org !== r.org ? ` · ${esc(r.demand_org)}` : ""}</div>
         <div class="small muted">${SOURCE_LABEL[r.source] || r.source} · ${esc(r.category || "")} · 공고 ${esc((r.posted_at || "").slice(0, 10))}${DOC_LABEL[r.doc_status] ? " · " + DOC_LABEL[r.doc_status] : ""}</div>
@@ -364,7 +364,17 @@ async function side() {
     const { apiKey } = await getConf();
     const keyOk = /^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(apiKey || "");   // Claude API 키 형식일 때만 On
     $("#sideStatus").innerHTML = `마감 전 공고 ${st.open.toLocaleString()}건<br>분석 완료 ${(st.doc_status.done || 0).toLocaleString()}건<br>${st.busy.length ? "● 처리 중" : "대기"}` +
-      `<div class="ai-lamp ${keyOk ? "on" : ""}" title="${apiKey && !keyOk ? "설정의 Claude API 키 형식이 올바르지 않음" : ""}"><i></i>Claude API ${keyOk ? "On" : "Off"}</div>`;
+      (st.llm_enabled === false ? "" :
+      `<div class="ai-lamp ${keyOk ? "on" : ""}" title="${apiKey && !keyOk ? "설정의 Claude API 키 형식이 올바르지 않음" : ""}"><i></i>Claude API ${keyOk ? "On" : "Off"}</div>`);
+    const off = (el) => el && (el.style.display = "none");
+    if (st.llm_enabled === false || st.search_ai === false) {   // 검색 AI가 꺼져 있으면 정밀 판정 선택을 숨김
+      $("#judge").checked = false; off($("#judge").closest("label"));
+    }
+    if (st.llm_enabled === false) {                              // Claude 전체 미사용이면 키 입력도 숨김
+      off($("#apiKey")); off($("#apiKey").previousElementSibling); off($("#llmNote"));
+    } else if (st.search_ai === false && $("#llmNote")) {
+      $("#llmNote").textContent = "검색은 키와 관계없이 키워드·의미 검색으로 합니다. 키는 Fit Check의 공고 요소 추출에만 쓰이고, 서버에 저장되지 않습니다.";
+    }
     $("#navAlert").textContent = st.unseen_alerts; $("#navAlert").classList.toggle("hidden", !st.unseen_alerts);
     if (!$("#imm").value) $("#imm").placeholder = st.imminent_days;
   } catch { $("#sideStatus").innerHTML = '<span class="err">로컬 서버 연결 안 됨</span>'; }

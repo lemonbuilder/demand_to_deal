@@ -1,0 +1,47 @@
+/* Fit Check 위젯: 기존 대시보드 스타일과 분리(fitw- 접두어) */
+.fitw-btn { position: fixed; right: 22px; bottom: 22px; z-index: 900; width: 58px; height: 58px; border-radius: 50%;
+  border: 0; cursor: pointer; color: #fff; background: #9437FF; transition: right .2s ease;
+  box-shadow: 0 6px 18px rgba(148, 55, 255, .35); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.fitw-btn span { font-size: 18px; } .fitw-btn b { font-size: 11px; margin-top: 2px; letter-spacing: .02em; }
+.fitw-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(148, 55, 255, .45); }
+/* 오른쪽 사이드바: 버튼을 누르면 화면 오른쪽 전체 높이로 열림 */
+.fitw-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 901; width: 420px; max-width: 92vw;
+  display: flex; flex-direction: column; background: var(--panel, #fff); color: var(--fg, #1d1d1f);
+  border-left: 2px solid #9437FF; box-shadow: -10px 0 30px rgba(0, 0, 0, .25); overflow: hidden;
+  animation: fitw-in .18s ease-out; }
+@keyframes fitw-in { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+body.fitw-open .fitw-btn { right: calc(min(420px, 92vw) + 18px); }
+.fitw-btn.on { box-shadow: 0 0 0 3px rgba(148, 55, 255, .35), 0 6px 18px rgba(148, 55, 255, .35); }
+.fitw-panel header { display: flex; align-items: center; gap: 6px; padding: 10px 14px; color: #fff;
+  background: #9437FF; font-size: 15px; padding: 14px 16px; }
+.fitw-co { font-size: 12px; opacity: .9; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fitw-x { background: none; border: 0; color: #fff; font-size: 20px; cursor: pointer; padding: 0 2px; line-height: 1; }
+.fitw-body { flex: 1; padding: 14px 16px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
+.fitw-panel footer { padding: 8px 14px; border-top: 1px solid rgba(148, 55, 255, .15); text-align: right; }
+.fitw-card, .fitw-ghost { background: none; border: 1px solid rgba(148, 55, 255, .35); color: #9437FF; border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.fitw-primary { background: #9437FF; color: #fff; border: 0; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; margin: 8px 6px 0 0; }
+.fitw-t { font-weight: 600; margin-bottom: 8px; }
+.fitw-note { color: #8e8e93; }
+.fitw-err { color: #d6b8ff; margin-top: 6px; }
+.fitw-v { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+.fitw-v.go { background: #9437FF; color: #fff; }
+.fitw-v.cond { background: rgba(148, 55, 255, .28); color: #d6b8ff; }
+.fitw-v.no { background: rgba(148, 55, 255, .10); color: #b98aff; border: 1px solid rgba(148, 55, 255, .45); }
+.fitw-v.rev { background: rgba(160, 160, 166, .2); color: #c7c7cc; }
+.fitw-why { color: #8e8e93; font-size: 12px; }
+.fitw-fit { margin-top: 6px; font-size: 12px; color: #b98aff; }
+.fitw-h { margin: 14px 0 4px; font-weight: 700; font-size: 12px; color: #b98aff; border-bottom: 1px solid rgba(148, 55, 255, .25); padding-bottom: 3px; }
+.fitw-cl, .fitw-l { margin: 0; padding: 0; list-style: none; }
+.fitw-l li { padding: 2px 0 2px 12px; position: relative; font-size: 12px; } .fitw-l li::before { content: "·"; position: absolute; left: 3px; }
+.fitw-c { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px dashed rgba(0, 0, 0, .08); }
+.fitw-c i { font-style: normal; flex: 0 0 18px; height: 18px; border-radius: 50%; text-align: center; font-size: 11px; line-height: 18px; color: #fff; margin-top: 1px; }
+.fitw-c.ok i { background: #9437FF; } .fitw-c.part i { background: #b98aff; } .fitw-c.bad i { background: #5a1fa8; } .fitw-c.ask i { background: #a1a1a6; }
+.fitw-c.ok { color: inherit; }   /* 대시보드의 전역 .ok 색이 번지지 않게 */
+
+/* hidden 속성이 display:flex 에 덮이지 않게(처음부터 열려 보이던 문제) */
+.fitw-panel[hidden] { display: none !important; }
+/* 특허 열 안에 겹치는 형태: 특허 열과 같은 크기·자리, 닫으면 특허 열이 다시 보임 */
+.fitw-panel.in-zone { position: absolute; inset: 0; width: auto; max-width: none; z-index: 5; border-left: 0;
+  border-radius: 14px; box-shadow: none; background: var(--pz-bg, var(--panel, #fff)); }
+.fitw-panel.in-zone header { border-radius: 0; }
+.fitw-panel.in-zone footer { text-align: left; }   /* 오른쪽 아래 Fit 버튼과 겹치지 않게 */

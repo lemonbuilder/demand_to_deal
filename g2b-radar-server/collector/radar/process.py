@@ -159,13 +159,22 @@ def fact_text(cid: str, limit: int) -> str:
 
 def stage_facts(cid: str):
     cfg = settings()["llm"]
-    text = fact_text(cid, int(cfg["extract_max_chars"]))
-    out = llm.call(cfg["extract_model"], FACT_SYSTEM,
-                   "아래 공고 자료에서 요소를 추출하라.\n\n" + text, FACT_SCHEMA, effort="low", timeout=600)
+    if llm.has_key():   # 이 요청에 Claude 키가 있으면 Claude 추출, 없으면 규칙 기반 추출
+        text = fact_text(cid, int(cfg["extract_max_chars"]))
+        out = llm.call(cfg["extract_model"], FACT_SYSTEM,
+                       "아래 공고 자료에서 요소를 추출하라.\n\n" + text, FACT_SCHEMA, effort="low", timeout=600)
+        model = cfg["extract_model"]
+    else:  # 키 없음·Claude 미사용: 규칙 기반 추출(API 원본 항목 + 첨부 본문 문장)
+        from . import facts_rule
+        out, model = facts_rule.extract(cid), "rule"
     with tx() as c:
         c.execute("INSERT OR REPLACE INTO facts(cid, model, json) VALUES (?,?,?)",
-                  (cid, cfg["extract_model"], json.dumps(out, ensure_ascii=False)))
+                  (cid, model, json.dumps(out, ensure_ascii=False)))
     # 요약 조각: 과업 요약·기술 키워드를 의미 검색에 추가(문서 전체를 대표하는 조각)
+    if model == "rule":   # 규칙 추출: 요약 조각은 만들지 않고(제목 반복이라 의미 검색 이득 없음), 처리 상태만 갱신
+        with tx() as c:
+            c.execute("UPDATE notices SET doc_status='done' WHERE cid=? AND doc_status='indexed'", (cid,))
+        return
     summ = " ".join(filter(None, [out.get("summary"), out.get("task_scope"),
                                   ", ".join(out.get("tech_keywords") or []), ", ".join(out.get("domains") or [])]))
     if summ.strip():

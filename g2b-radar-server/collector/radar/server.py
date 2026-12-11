@@ -98,10 +98,20 @@ def status(request: Request, uid: int = Depends(user), x_radar_token: str | None
     rec = [dict(r) for r in c.execute("SELECT * FROM reconcile ORDER BY created DESC LIMIT 10")]
     return {"now": now, "admin": is_admin(request, x_radar_token), "total": sum(counts.values()), "open": open_n, "doc_status": counts, "queue": queue,
             "busy": sorted(scheduler.STATE["busy"]), "runs": runs, "ops": ops, "sites": sites, "reconcile": rec,
-            "llm_backend": settings()["llm"]["backend"], "alert_times": settings()["alerts"]["times"],
+            "llm_backend": settings()["llm"]["backend"], "llm_enabled": _llm_on(), "search_ai": _search_ai(), "alert_times": settings()["alerts"]["times"],
             "imminent_days": settings()["deadline"]["imminent_days"],
             "unseen_alerts": c.execute("SELECT count(*) FROM alerts WHERE user_id=? AND seen=0", (uid,)).fetchone()[0],
             "webhook": webhook.status(), "patents": _patent_usage()}
+
+
+def _llm_on() -> bool:
+    from . import llm
+    return llm.enabled()
+
+
+def _search_ai() -> bool:
+    from . import llm
+    return llm.search_ai()
 
 
 def _patent_usage() -> dict:
@@ -137,7 +147,7 @@ def _llm_note() -> str:
 def do_search(req: SearchReq, uid: int = Depends(user), x_anthropic_key: str | None = Header(default=None)):
     """X-Anthropic-Key: 사용자 개인 Claude API 키(이 요청의 AI 단계에만 쓰고 저장·기록하지 않음)"""
     from . import llm
-    llm.use_key(x_anthropic_key)
+    llm.use_key(x_anthropic_key if llm.search_ai() else None)   # 검색 AI가 꺼져 있으면 키를 받아도 검색에 쓰지 않음
     scheduler.ensure_window(req.spec)  # refresh 를 거치지 않은 요청도 그 기간은 받아 둔 뒤 검색(이미 받았으면 바로 통과)
     if S.mark_wanted(req.spec):  # 이 조건에 맞는 공고의 첨부를 뒤에서 받기 시작
         threading.Thread(target=lambda: scheduler._safe(scheduler.do_process), daemon=True).start()
@@ -190,6 +200,31 @@ class SavedSearch(BaseModel):
     spec: dict
     alert: bool = True
     email: bool = False
+
+
+# ---------------- 참여 판단(Fit Check, capability 연동) ----------------
+class FitReq(BaseModel):
+    card: str = ""          # 기업 역량 카드(TOML). 판정에만 쓰고 저장·기록하지 않음
+    extract: bool = True    # 공고 요소가 없으면 개인 키로 1건 추출
+
+
+@app.get("/api/fit")
+def fit_status(uid: int = Depends(user)):
+    from . import fit
+    return {"available": fit.available()}
+
+
+@app.post("/api/fit/{cid:path}")
+def fit_check(cid: str, req: FitReq, uid: int = Depends(user), x_anthropic_key: str | None = Header(default=None)):
+    """X-Anthropic-Key: 공고 요소가 없을 때 그 공고 1건 추출에만 쓰고 저장·기록하지 않음"""
+    from . import fit, llm
+    llm.use_key(x_anthropic_key)
+    try:
+        return fit.check(cid, req.card, req.extract)
+    except fit.FitError as e:
+        raise HTTPException(e.status, str(e))
+    except llm.BadKey as e:
+        raise HTTPException(401, str(e))
 
 
 @app.get("/api/searches")
@@ -274,6 +309,81 @@ async def webhook_observed(request: Request):
         return await run_in_threadpool(webhook.receive, h.get("x-radar-token"), h.get("x-radar-timestamp"),
                                        h.get("x-radar-signature"), body)
     except webhook.Reject as e:
+        raise HTTPException(e.status, str(e))
+
+
+# ---------------- 기업 연결(새 익스텐션) ----------------
+class CompanyReq(BaseModel):
+    url: str = ""
+    title: str = ""
+    text: str = ""
+    meta: dict = {}
+    my: dict = {}                 # 우리 회사 {name, domain} — 카드에서 익스텐션이 채움
+    type_override: str = ""
+    card: str = ""                # 역량 카드(TOML) — 판단·중복 확인에만 쓰고 저장하지 않음
+
+
+class CompanyMatchReq(BaseModel):
+    keywords: list[str] = []
+    description: str = ""
+    card: str = ""
+    fit_top: int = 5
+
+
+class CardApplyReq(BaseModel):
+    card: str
+    blocks: list[dict]
+
+
+@app.post("/api/company/analyze")
+def company_analyze(p: CompanyReq, uid: int = Depends(user), x_anthropic_key: str | None = Header(default=None)):
+    """X-Anthropic-Key: 있으면 페이지 항목 추출을 Claude로 보강(저장·기록 안 함). 페이지 본문·카드도 저장하지 않음."""
+    from . import company_page as CP, llm
+    llm.use_key(x_anthropic_key)
+    try:
+        return CP.analyze(p.url, p.title, p.text[:200000], p.meta, p.my, p.type_override, p.card[:100000])
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.post("/api/company/match")
+def company_match(p: CompanyMatchReq, uid: int = Depends(user)):
+    """주제로 공고 검색(검색 AI 미사용) + 카드가 있으면 상위 공고를 Fit Check(규칙 추출, 빠른 판단)."""
+    from . import busy, fit, llm
+    llm.use_key(None)
+    spec = {"keywords": [k for k in p.keywords if k][:8], "description": p.description[:400], "combine": "or",
+            "keyword_mode": "any", "status": ["imminent", "open"]}
+    with busy.searching():
+        res = S.search({**spec, "understand": False, "judge": False, "max_results": 100}, run_judge=False)
+    fields = ("cid", "title", "org", "demand_org", "deadline_at", "deadline_status", "days_left", "budget", "url")
+    rows = [{k: r.get(k) for k in fields} for r in res["results"][:20]]
+    if p.card and fit.available():
+        done = 0
+        st = {r["cid"]: r["doc_status"] for r in conn().execute(
+            "SELECT cid, doc_status FROM notices WHERE cid IN (%s)" % ",".join("?" * len(rows)), [r["cid"] for r in rows])} if rows else {}
+        for r in rows:
+            if done >= max(0, min(p.fit_top, 10)):
+                break
+            if st.get(r["cid"]) not in ("indexed", "extracted", "done", "skipped"):
+                continue
+            try:
+                rep = fit.check(r["cid"], p.card, True).get("report") or {}
+                r["fit"] = {"verdict": rep.get("verdict"), "fit_score": rep.get("fit_score"),
+                            "reason": (rep.get("verdict_reason") or "")[:160]}
+                done += 1
+            except fit.FitError as e:
+                if e.status in (413, 422):
+                    raise HTTPException(e.status, str(e))
+    return {"spec": spec, "count": res["count"], "results": rows}
+
+
+@app.post("/api/company/card")
+def company_card(p: CardApplyReq, uid: int = Depends(user)):
+    """승인한 제안을 카드 끝에 덧붙인 새 카드(TOML)를 돌려준다. 서버에 저장하지 않음."""
+    from . import company_page as CP, fit
+    try:
+        return {"card": CP.apply_to_card(p.card[:100000], p.blocks[:50])}
+    except fit.FitError as e:
         raise HTTPException(e.status, str(e))
 
 
