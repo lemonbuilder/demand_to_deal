@@ -20,3 +20,5 @@ dist/
 .venv/
 .DS_Store
 ~$*
+# 공공시장 리포트 수집 데이터
+market/data/
