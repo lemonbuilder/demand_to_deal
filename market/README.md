@@ -50,6 +50,15 @@
 
 **데이터 보관**: `market/data/market.db`(SQLite) 한 파일. 레포에는 올라가지 않습니다(.gitignore). 1년 치 물품·용역 계약은 수백 MB까지 커질 수 있어 팀 서버에 두는 것을 권장합니다.
 
+## 요약본(A4 3쪽 이내)
+
+- `python -m market report --segment "다이어리·기념품" --start 2025-12-01 --end 2026-12-01 --brief --out brief.html`
+- 브라우저에서 열어 인쇄 → PDF로 저장(A4)
+- 구성: 1쪽 한눈에(핵심 지표·시사점·월별 추이) / 2쪽 구매 구조(계약방법·수의계약 금액대·많이 산 기관) / 3쪽 경쟁과 근거(입찰 경쟁·업체·제안 금액·입찰가·유의점)
+- 표는 상위 5개, 추이는 최근 12개월만 실어 분량 유지(`report_style.toml`에서 조정)
+- 색상: 무채색 + 녹색 3색(#00DB82, #00653B, #003620)만 사용
+- 샘플: `python -m market sample --brief --out sample_brief.html`
+
 ## 인증키 없이 모양 보기
 
 `python -m market sample --out sample_report.md` → 가상 샘플 데이터로 만든 예시 리포트(숫자는 실제가 아님)
@@ -63,4 +72,4 @@
 
 ## Files
 
-- `sources.toml` 데이터 출처·필드·품목 키워드 / `collect.py` 7일 칸 수집·이어받기·저장 / `report.py` 분석·리포트 / `sample.py` 가상 샘플 / `tests/`
+- `sources.toml` 데이터 출처·필드·품목 키워드 / `collect.py` 7일 칸 수집·이어받기·저장 / `report.py` 분석·리포트 / `brief.py`·`report_style.toml` 요약본(3쪽, 녹색 계열) / `sample.py` 가상 샘플 / `tests/`

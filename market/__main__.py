@@ -14,6 +14,9 @@
 
   # 키 없이 모양만 보기 (가상 샘플)
   python -m market sample --out sample_report.md
+
+  # 요약본(A4 3쪽 이내, 녹색 계열 HTML) — 브라우저에서 열어 PDF로 저장
+  python -m market report --segment "다이어리·기념품" --start 2025-12-01 --end 2026-12-01 --brief --out brief.html
 """
 from __future__ import annotations
 
@@ -35,8 +38,10 @@ def main(argv=None):
     p = sub.add_parser("daily"); p.add_argument("--days", type=int, default=3); p.add_argument("--kinds", nargs="+", default=["물품", "용역"])
     p = sub.add_parser("report"); p.add_argument("--segment", required=True); p.add_argument("--start", required=True)
     p.add_argument("--end", required=True); p.add_argument("--kind"); p.add_argument("--out")
+    p.add_argument("--brief", action="store_true", help="A4 3쪽 이내 요약본(HTML, 녹색 계열). 브라우저에서 PDF로 저장")
     p = sub.add_parser("status")
     p = sub.add_parser("sample"); p.add_argument("--segment", default="다이어리·기념품"); p.add_argument("--out")
+    p.add_argument("--brief", action="store_true")
     a = ap.parse_args(argv)
 
     if a.cmd == "probe":
@@ -60,14 +65,24 @@ def main(argv=None):
                 "select dataset, kind, count(*), min(start), max(end), sum(rows) from windows group by dataset, kind"):
             print(f"{ds} {kind}: {n}칸 {lo}~{hi}, {rows or 0}건")
     elif a.cmd == "report":
-        text = render(analyze(C.db(), a.segment, a.start, a.end, a.kind))
+        an = analyze(C.db(), a.segment, a.start, a.end, a.kind)
+        if a.brief:
+            from .brief import render_brief
+            text = render_brief(an)
+        else:
+            text = render(an)
         Path(a.out).write_text(text, encoding="utf-8") if a.out else print(text)
     elif a.cmd == "sample":
         from .sample import build
         path = Path(tempfile.mkdtemp()) / "sample.db"
         start = date(2025, 12, 1)
         build(path, start)
-        text = render(analyze(C.db(path), a.segment, start.isoformat(), (start + timedelta(days=365)).isoformat()), sample=True)
+        an = analyze(C.db(path), a.segment, start.isoformat(), (start + timedelta(days=365)).isoformat())
+        if a.brief:
+            from .brief import render_brief
+            text = render_brief(an, sample=True)
+        else:
+            text = render(an, sample=True)
         Path(a.out).write_text(text, encoding="utf-8") if a.out else print(text)
 
 

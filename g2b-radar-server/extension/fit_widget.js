@@ -80,10 +80,17 @@ async function run() {
 function toggle(force) {
   open = force ?? !open;
   panel.hidden = !open;
+  document.body.classList.toggle("fitw-open", open);   // 사이드바가 열리면 버튼 위치를 옆으로 옮김
+  btn.classList.toggle("on", open);
   if (!open) return;
   if (!card) return setupView();
+  if (!sel) {   // 이미 골라 둔 공고 행이 있으면 바로 판단
+    const tr = document.querySelector("#rows tr.r.sel");
+    if (tr?.dataset.cid) sel = { cid: tr.dataset.cid, title: tr.querySelector(".t")?.textContent || "" };
+  }
   run();
 }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) toggle(false); });
 
 file.onchange = async () => {
   const f = file.files[0]; file.value = "";
@@ -93,8 +100,7 @@ file.onchange = async () => {
   const m = text.match(/^\s*name\s*=\s*"([^"]+)"/m);
   card = text; company = m ? m[1] : "";
   await store.set({ fitCard: card, fitCompany: company });
-  show(); open = true; panel.hidden = false;
-  sel ? run() : idleView();
+  show(); toggle(true);
 };
 
 panel.querySelector(".fitw-x").onclick = () => toggle(false);
