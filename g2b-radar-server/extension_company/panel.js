@@ -222,6 +222,6 @@ chrome.storage.session.onChanged.addListener((ch) => { if (ch.page && !$("#main"
 (async () => {
   const c = await conf();
   const set = await chrome.storage.local.get("server");
-  if (!set.server) return showSetup();
+  if (!set.server || location.hash === "#setup") return showSetup();   // #setup: 설정 화면 바로 열기
   $("#main").classList.remove("hidden"); run();
 })();
