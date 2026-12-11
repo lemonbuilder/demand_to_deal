@@ -1,0 +1,215 @@
+# 그린오션스 역량 카드 (첫 실사례)
+# - '확인 필요' 주석이 달린 값은 대표 확인 후 확정
+# - status: 보유 / 신청중 / 추진중 / 만료 / 확인필요  → 매칭에서는 '보유'만 충족으로 봄
+
+g2b_registered = false   # 나라장터 입찰참가자격 미등록 (2026-12) — 입찰 전 등록 필요
+
+# 회사 단위 갭 분석 목표 (requirements.toml id)
+targets = ["venture", "women", "innobiz", "mainbiz", "innovation_rd", "excellent_procurement"]
+
+[company]
+name = "그린오션스"
+name_en = "GreenOceans"
+founded = "2021-11-02"
+hq_region = "경상남도"          # 확인 필요: 법인등기부 본점 소재지 기준 (지역제한 판정에 그대로 쓰임)
+hq_city = "통영시"
+size = "소기업"                 # 중소기업확인서상 소기업 (2026-12 대표 확인)
+summary = "굴패각(굴껍데기)을 친환경 건축자재·생활소재·굿즈·교육 콘텐츠로 업사이클링하는 클린테크 스타트업"
+
+# ---------------- 면허·업종 등록 ----------------
+# 확인 필요: 나라장터 경쟁입찰참가자격 등록 업종(세부품명·업종코드)을 여기에 추가
+# 예) [[licenses]]  name = "디자인업"  status = "보유"
+
+# ---------------- 인증·확인서 ----------------
+# 기업 자격 확인서 3종 — 조달 공고의 '중소기업 제한·창업기업·벤처기업' 요건은 이 확인서로 판정
+[[certifications]]
+name = "중소기업확인서"
+status = "보유"
+aliases = ["중소기업 확인서", "중소기업"]
+note = "소기업 표시. 유효기간 1년 — 만료일 적어 두기"
+
+[[certifications]]
+name = "창업기업확인서"
+status = "보유"              # 설립 2021-11-02 → 2028-11-01까지 창업기업
+aliases = ["창업기업 확인서", "창업기업"]
+note = "중소기업창업 지원법상 창업기업(7년 이내) 증빙, 창업기업 제한·우선구매·납품실적 7년 인정에 사용"
+
+[[certifications]]
+name = "벤처기업확인서"
+status = "신청중"
+aliases = ["벤처기업", "벤처"]
+note = "2026-11 신청 완료"
+
+[[certifications]]
+name = "여성기업확인서"
+status = "신청중"
+aliases = ["여성기업"]
+note = "2026-11 신청 완료"
+
+[[certifications]]
+name = "조달청 혁신제품 지정"
+status = "추진중"
+aliases = ["혁신제품", "혁신시제품"]
+note = "혁신시제품(공급자제안형) — 굴패각 다이어리"
+
+[[certifications]]
+name = "GR 우수재활용제품 인증"
+status = "추진중"
+aliases = ["GR", "우수재활용제품", "GR인증"]
+note = "굴패각 인조가죽 제품"
+
+# ---------------- 특허 ----------------
+[[patents]]
+title = "굴패각 관련 특허 (제목 확인 필요)"
+status = "회복신청중"
+keywords = ["굴패각"]
+
+# ---------------- 수행 실적 ----------------
+# 거래 금액은 공개본에서 뺌 — 금액이 들어간 원본은 greenoceans.local.toml (레포에 올라가지 않음)
+[[track_records]]
+client = "해양수산부"
+client_type = "중앙부처"
+title = "교보재 제작·납품"
+year = "2025"
+category = "물품"
+keywords = ["교보재", "교육", "해양"]
+
+[[track_records]]
+client = "해양수산부"
+client_type = "중앙부처"
+title = "2027년판 다이어리 제작·납품 (7,200부)"
+year = "2026"
+category = "물품"
+keywords = ["다이어리", "기념품", "홍보물", "굿즈", "제작"]
+
+[[track_records]]
+client = "한국어촌어항공단"
+client_type = "공공기관"
+title = "거래 (2023년부터 반복, 품목 확인 필요)"
+year = "2026"
+category = "물품"
+keywords = ["어촌", "어항"]
+
+# ---------------- 역량 ----------------
+[[capabilities]]
+area = "굴패각 소재화"
+level = "직접수행"
+keywords = ["굴패각", "패각", "수산부산물", "업사이클링", "재활용", "순환경제", "굴패각 분말", "탄산칼슘", "바이오 칼슘"]
+evidence = "굴패각 분말(입도 1~10µm), 굴패각 50% PP 소재, 굴패각 인조가죽, Shellastic(MICA OCEANS) 복합소재"
+
+[[capabilities]]
+area = "굴패각 생활·공공 제품"
+level = "협력수행"
+keywords = ["다이어리", "굿즈", "기념품", "홍보물", "인조가죽", "타일", "조경", "플랜터", "벤치", "공공시설물", "컵"]
+evidence = "해수부 다이어리 납품, 굴패각 타일 샘플, 굴패각 콘크리트 플랜터·벤치 제안 준비"
+
+[[capabilities]]
+area = "친환경 건축자재 R&D"
+level = "R&D단계"
+keywords = ["친환경 건축자재", "저탄소", "시멘트", "산화칼슘", "CaO", "소성", "내장재", "외장재", "석고보드 대체", "유도자기장"]
+evidence = "CTO 주도 유도자기장 소성 CaO·내장보드 R&D, 경상국립대 RISE 사업단 공동 R&D"
+
+[[capabilities]]
+area = "해양환경 교육·체험 콘텐츠"
+level = "직접수행"
+keywords = ["해양환경", "해양쓰레기", "해양폐기물", "환경교육", "체험", "체험부스", "워크숍", "ESG", "교육 프로그램", "전시"]
+evidence = "국립청주해양과학관 ESG 특별전 체험부스, 해양환경 AI 디자인씽킹 워크숍 기획"
+
+[[capabilities]]
+area = "브랜드·디자인·콘텐츠"
+level = "직접수행"
+keywords = ["디자인", "브랜딩", "캐릭터", "제품디자인", "홍보", "콘텐츠", "영상", "크라우드펀딩"]
+evidence = "대표 프로덕트 디자인 석사, 오쉘랑 캐릭터, 와디즈 펀딩 운영"
+
+recognitions = [
+  "해양수산부 장관상",
+  "Cartier Women's Initiative 아시아 Top 10",
+]
+
+# ---------------- 인력 ----------------
+[[people]]
+role = "대표"
+expertise = ["제품디자인", "스마트디자인공학", "브랜딩", "사업기획"]
+credentials = ["석사"]
+
+[[people]]
+role = "CTO"
+expertise = ["유도자기장 가스화", "친환경 건축자재"]
+credentials = ["박사", "공학박사"]
+
+# ---------------- 협력 네트워크 ----------------
+# covers: 공동수급 때 이 파트너가 채워 줄 수 있는 요건 — 확인 필요: 각 기관이 실제로 맡아 줄 수 있는지
+[[partners]]
+name = "경상국립대학교 (RISE 사업단)"
+type = "대학"
+covers = ["연구", "학술연구용역", "박사급 연구인력", "소재 분석"]
+
+[[partners]]
+name = "고등기술연구원"
+type = "연구기관"
+covers = ["연구", "공정 기술", "박사급 연구인력"]
+
+[[partners]]
+name = "KAIST 창업원"
+type = "대학"
+covers = ["창업 지원", "연구"]
+
+[[partners]]
+name = "협력 제조 공장 (원단·타일·다이어리)"
+type = "제조"
+covers = ["제조", "직접생산"]
+
+# ---------------- 생산 ----------------
+[production]
+# 확인 필요: 직접생산확인증명서 보유 품목이 있으면 true
+mode = "협력 공장 생산 위주"
+note = "직접생산확인을 요구하는 물품 입찰은 단독 참여 어려움"
+
+# ---------------- 제품 ----------------
+# 친환경 인증·혁신제품은 제품 단위. targets = 갭 분석할 목표(requirements.toml id)
+[[products]]
+name = "굴패각 인조가죽 다이어리"
+stage = "시제품"
+material = "PVC 기반 인조가죽, 굴패각 + 바이오 부산물"
+recycled_content = "굴패각 10% + 바이오 부산물 10%"
+certs = { gr = "추진중", innovation_product = "추진중" }
+targets = ["gr", "eco_label", "innovation_prototype"]
+test_report = false            # 원단 시험성적서 아직 없음
+note = "혁신시제품(공급자제안형) 신청 시제품 = 자체 다이어리 1호"
+
+[[products]]
+name = "굴패각 타일"
+stage = "샘플"
+material = "굴패각 타일 (협력 공장 제작)"
+recycled_content = "굴패각 30%"
+certs = { gr = "추진중" }
+targets = ["gr", "eco_label"]
+test_report = false            # 공인 시험성적서 없음 (2026-12)
+
+[[products]]
+name = "굴패각 PP (플라스틱)"
+stage = "샘플"
+material = "PP + 굴패각 분말, BPA free"
+recycled_content = "굴패각 50%"
+certs = { gr = "추진중" }
+targets = ["gr", "eco_label"]
+test_report = false            # 공인 시험성적서 없음 (2026-12)
+
+# ---------------- R&D ----------------
+# 우수연구개발 혁신제품은 '최근 5년 이내 완료한 국가R&D'가 있어야 함
+[[rd_projects]]
+title = "굴패각 소재 공동 R&D (경상국립대 RISE 사업단)"
+status = "진행중"
+
+# ---------------- 선호 ----------------
+[preferences]
+focus_domains = ["해양", "수산", "순환경제", "친환경", "공공디자인", "환경교육", "기념품"]
+exclude_keywords = ["정보시스템", "유지관리", "소프트웨어 개발", "전산", "청소", "경비", "시설 공사"]
+
+# 공고 표현 ↔ 우리 표현
+[synonyms]
+"굴패각" = ["굴 껍데기", "굴껍데기", "패각", "조개껍데기"]
+"수산부산물" = ["수산 부산물", "어업 부산물"]
+"해양쓰레기" = ["해양폐기물", "해양 쓰레기", "해양 폐기물", "바다쓰레기"]
+"홍보물" = ["홍보 물품", "홍보용품", "기념품", "판촉물"]
+"환경교육" = ["환경 교육", "인식개선", "인식 개선"]

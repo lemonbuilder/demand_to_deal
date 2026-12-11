@@ -1,0 +1,31 @@
+{
+  "cid": "EXAMPLE-Q-000",
+  "title": "[가상 예시] 환경마크 인증 공원 시설물(벤치) 구매",
+  "facts": {
+    "summary": "공원 휴게 벤치를 환경마크 인증 제품으로 구매한다.",
+    "task_scope": "벤치 40개 납품·설치",
+    "budget_krw": 77000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "제한경쟁(환경표지 인증제품)",
+    "evaluation": "적격심사",
+    "eligibility": [],
+    "sme_only": true,
+    "direct_production": null,
+    "licenses": [
+      "환경마크 인증"
+    ],
+    "region_limit": null,
+    "joint_contract": "공동수급 불허",
+    "tech_keywords": [
+      "벤치",
+      "공원 시설물",
+      "환경마크"
+    ],
+    "domains": [
+      "조경"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

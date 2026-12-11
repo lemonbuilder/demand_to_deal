@@ -20,5 +20,7 @@ dist/
 .venv/
 .DS_Store
 ~$*
+# 비공개 역량 카드
+capability/cards/*.local.toml
 # 공공시장 리포트 수집 데이터
 market/data/

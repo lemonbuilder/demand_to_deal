@@ -1,0 +1,35 @@
+{
+  "cid": "EXAMPLE-J-000",
+  "title": "[가상 예시] 부산·울산·경남 해양치유 체험 프로그램 기획 운영",
+  "facts": {
+    "summary": "해양치유 자원을 활용한 체험 프로그램을 기획·운영한다.",
+    "task_scope": "체험 프로그램 20회, 홍보 콘텐츠 제작",
+    "budget_krw": 60000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "협상에 의한 계약",
+    "evaluation": "기술 80 : 가격 20 (여성기업 가점)",
+    "eligibility": [
+      "본점 소재지가 부산·울산·경남인 업체"
+    ],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [],
+    "region_limit": "부산광역시·울산광역시·경상남도",
+    "joint_contract": "공동수급 허용",
+    "tech_keywords": [
+      "해양치유",
+      "체험 프로그램",
+      "웰니스",
+      "콘텐츠"
+    ],
+    "domains": [
+      "관광",
+      "해양"
+    ],
+    "deliverables": [],
+    "personnel": [
+      "프로그램 책임자 1인"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "cid": "EXAMPLE-L-000",
+  "title": "[가상 예시] 공공청사 친환경 건축자재 리모델링 공사",
+  "facts": {
+    "summary": "청사 로비 내장 마감을 친환경 자재로 교체한다.",
+    "task_scope": "내장재 철거·시공",
+    "budget_krw": 410000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "적격심사",
+    "evaluation": "",
+    "eligibility": [],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [
+      "실내건축공사업"
+    ],
+    "region_limit": "경상남도",
+    "joint_contract": "공동수급 허용",
+    "tech_keywords": [
+      "실내건축",
+      "내장재",
+      "친환경 건축자재",
+      "시공"
+    ],
+    "domains": [
+      "건축"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

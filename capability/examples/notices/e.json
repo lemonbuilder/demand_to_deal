@@ -1,0 +1,31 @@
+{
+  "cid": "EXAMPLE-E-000",
+  "title": "[가상 예시] 초기 창업기업 대상 해양 신산업 실증 지원 용역",
+  "facts": {
+    "summary": "해양 분야 초기 창업기업의 제품 실증을 지원한다.",
+    "task_scope": "실증 과제 수행",
+    "budget_krw": 30000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "",
+    "evaluation": "",
+    "eligibility": [
+      "공고일 기준 창업 3년 이내 기업"
+    ],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [],
+    "region_limit": null,
+    "joint_contract": "공동수급 불허",
+    "tech_keywords": [
+      "해양",
+      "실증",
+      "신소재"
+    ],
+    "domains": [
+      "해양"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

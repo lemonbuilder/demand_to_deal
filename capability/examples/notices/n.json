@@ -1,0 +1,33 @@
+{
+  "cid": "EXAMPLE-N-000",
+  "title": "[가상 예시] 해양 ESG 교육 콘텐츠 소액 제작",
+  "facts": {
+    "summary": "해양 ESG 교육용 짧은 영상과 활동지를 제작한다.",
+    "task_scope": "영상 3편, 활동지 제작",
+    "budget_krw": 8000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "소액수의(견적)",
+    "evaluation": "",
+    "eligibility": [
+      "중소기업"
+    ],
+    "sme_only": true,
+    "direct_production": null,
+    "licenses": [],
+    "region_limit": null,
+    "joint_contract": null,
+    "tech_keywords": [
+      "ESG",
+      "환경교육",
+      "영상",
+      "활동지",
+      "해양"
+    ],
+    "domains": [
+      "교육"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}
