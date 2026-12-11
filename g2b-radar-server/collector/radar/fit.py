@@ -67,21 +67,29 @@ def _card(text: str):
 
 
 def _facts(cid: str, extract: bool) -> tuple[dict | None, str]:
-    """공고 요소와 상태. 상태: ok · no_facts(추출 불가) · extracted(이번에 추출)"""
+    """공고 요소와 상태. 상태: ok · extracted(이번에 추출) · no_facts. Claude 미사용 시 규칙 기반 추출."""
+    import json
     from . import llm, process
     c = conn()
     r = c.execute("SELECT json FROM facts WHERE cid=?", (cid,)).fetchall()
     if r:
-        import json
         return json.loads(r[0]["json"]), "ok"
-    if not extract or not llm._req_key.get():
+    if not extract:
         return None, "no_facts"
     st = c.execute("SELECT doc_status FROM notices WHERE cid=?", (cid,)).fetchall()
     if not st:
         raise FitError(404, "공고를 찾을 수 없습니다")
-    if st[0]["doc_status"] == "skipped":
-        return None, "skipped"          # 기본 필터 밖이라 첨부를 받지 않은 공고
-    if process.process_one(cid, "done") != "done":
+    status = st[0]["doc_status"]
+    if not llm.enabled():                    # Claude 미사용: 규칙 기반 추출
+        if status not in ("skipped", "indexed", "extracted", "done"):
+            process.process_one(cid, "indexed")   # 첨부를 아직 안 받았으면 받아서 판독(규칙 추출의 근거)
+        try:
+            process.stage_facts(cid)          # 첨부를 받지 않은 공고(skipped)는 API 원본 항목만으로 추출
+        except Exception as e:
+            raise FitError(500, f"공고 요소 추출 실패: {str(e)[:120]}") from None
+    elif status == "skipped":
+        return None, "skipped"
+    elif process.process_one(cid, "done") != "done":
         e = c.execute("SELECT doc_error FROM notices WHERE cid=?", (cid,)).fetchall()
         msg = (e[0]["doc_error"] or "") if e else ""
         if "BadKey" in msg or "API 키" in msg:   # 개인 키 문제(크레딧 부족 등)는 그대로 알려 준다
@@ -91,7 +99,6 @@ def _facts(cid: str, extract: bool) -> tuple[dict | None, str]:
     r = c.execute("SELECT json FROM facts WHERE cid=?", (cid,)).fetchall()
     if not r:
         return None, "no_facts"
-    import json
     return json.loads(r[0]["json"]), "extracted"
 
 

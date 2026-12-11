@@ -214,7 +214,7 @@
         <label class="f">개인 토큰 <span class="muted">(관리자에게 발급받은 토큰)</span></label><input id="token" placeholder="발급받은 토큰">
         <label class="f">Claude API 키 <span class="muted">(개인, 이 브라우저에만 저장)</span></label><input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
         <label class="f">서명 시크릿 <span class="muted">(토큰과 함께 발급, 나라장터 화면에서 본 공고를 Webhook으로 보낼 때 서명)</span></label><input id="secret" type="password" placeholder="발급받은 서명 시크릿" autocomplete="off">
-        <p class="small muted">키를 비워 두면 키워드·의미 검색만 하고 AI 단계(질의 해석·재순위·정밀 판정)는 건너뜁니다. 키는 서버에 저장되지 않고 검색할 때마다 함께 보내집니다.</p>
+        <p class="small muted" id="llmNote">키를 비워 두면 키워드·의미 검색만 하고 AI 단계(질의 해석·재순위·정밀 판정)는 건너뜁니다. 키는 서버에 저장되지 않고 검색할 때마다 함께 보내집니다.</p>
         <div class="row" style="margin-top:14px"><button class="primary fit" id="saveSet">저장</button><span id="setMsg" class="muted small"></span></div>
       </div>
     </section>

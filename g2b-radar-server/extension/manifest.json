@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "B2G Radar",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "나라장터 등 공공 입찰 공고를 첨부문서(제안요청서·과업지시서)까지 읽어 조건에 맞는 공고를 빠짐없이 찾아 알려 줍니다.",
   "action": { "default_title": "B2G Radar 사이드 패널" },
   "side_panel": { "default_path": "sidepanel.html" },

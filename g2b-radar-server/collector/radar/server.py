@@ -98,10 +98,15 @@ def status(request: Request, uid: int = Depends(user), x_radar_token: str | None
     rec = [dict(r) for r in c.execute("SELECT * FROM reconcile ORDER BY created DESC LIMIT 10")]
     return {"now": now, "admin": is_admin(request, x_radar_token), "total": sum(counts.values()), "open": open_n, "doc_status": counts, "queue": queue,
             "busy": sorted(scheduler.STATE["busy"]), "runs": runs, "ops": ops, "sites": sites, "reconcile": rec,
-            "llm_backend": settings()["llm"]["backend"], "alert_times": settings()["alerts"]["times"],
+            "llm_backend": settings()["llm"]["backend"], "llm_enabled": _llm_on(), "alert_times": settings()["alerts"]["times"],
             "imminent_days": settings()["deadline"]["imminent_days"],
             "unseen_alerts": c.execute("SELECT count(*) FROM alerts WHERE user_id=? AND seen=0", (uid,)).fetchone()[0],
             "webhook": webhook.status(), "patents": _patent_usage()}
+
+
+def _llm_on() -> bool:
+    from . import llm
+    return llm.enabled()
 
 
 def _patent_usage() -> dict:

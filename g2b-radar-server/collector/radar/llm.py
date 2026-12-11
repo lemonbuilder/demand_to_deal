@@ -30,12 +30,19 @@ class NoKey(LLMError):
 _req_key: contextvars.ContextVar[str | None] = contextvars.ContextVar("radar_req_key", default=None)
 
 
+def enabled() -> bool:
+    """[llm] enabled = false 면 서버 전체에서 Claude 호출 안 함(2026-12-11 사용자 결정: Claude API 없이 운영)."""
+    return bool(settings()["llm"].get("enabled", True))
+
+
 def use_key(key: str | None):
-    """이 요청에서 쓸 개인 키를 지정(엔드포인트 첫머리에서 호출)."""
-    return _req_key.set((key or "").strip() or None)
+    """이 요청에서 쓸 개인 키를 지정(엔드포인트 첫머리에서 호출). Claude 미사용이면 키를 받아도 쓰지 않음."""
+    return _req_key.set(((key or "").strip() or None) if enabled() else None)
 
 
 def has_key() -> bool:
+    if not enabled():
+        return False
     return bool(_req_key.get()) or settings()["llm"]["backend"] != "api" or bool(settings()["llm"].get("server_key", True))
 
 
@@ -156,6 +163,8 @@ class BadKey(LLMError):
 def call_with_key(api_key: str, model: str, system: str, prompt: str, schema: dict,
                   effort: str | None = None, timeout: int = 240) -> dict:
     """사용자 개인 키로 Messages API 1회 호출(구독 일시 중지와 무관)."""
+    if not enabled():
+        raise NoKey("서버가 Claude API를 쓰지 않도록 설정되어 있습니다")
     import anthropic
     try:
         return _api(model, system, prompt, schema, effort, timeout, api_key=api_key)
@@ -178,6 +187,8 @@ def call_with_key(api_key: str, model: str, system: str, prompt: str, schema: di
 
 def call(model: str, system: str, prompt: str, schema: dict, effort: str | None = None,
          timeout: int = 600, retries: int = 2) -> dict:
+    if not enabled():
+        raise NoKey("서버가 Claude API를 쓰지 않도록 설정되어 있습니다")
     backend = settings()["llm"]["backend"]
     key = _req_key.get() if backend == "api" else None
     if backend == "api" and not key and not settings()["llm"].get("server_key", True):

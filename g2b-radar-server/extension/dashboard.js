@@ -364,7 +364,13 @@ async function side() {
     const { apiKey } = await getConf();
     const keyOk = /^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(apiKey || "");   // Claude API 키 형식일 때만 On
     $("#sideStatus").innerHTML = `마감 전 공고 ${st.open.toLocaleString()}건<br>분석 완료 ${(st.doc_status.done || 0).toLocaleString()}건<br>${st.busy.length ? "● 처리 중" : "대기"}` +
-      `<div class="ai-lamp ${keyOk ? "on" : ""}" title="${apiKey && !keyOk ? "설정의 Claude API 키 형식이 올바르지 않음" : ""}"><i></i>Claude API ${keyOk ? "On" : "Off"}</div>`;
+      (st.llm_enabled === false ? "" :
+      `<div class="ai-lamp ${keyOk ? "on" : ""}" title="${apiKey && !keyOk ? "설정의 Claude API 키 형식이 올바르지 않음" : ""}"><i></i>Claude API ${keyOk ? "On" : "Off"}</div>`);
+    if (st.llm_enabled === false) {   // 서버가 Claude API를 쓰지 않으면 관련 입력을 숨김
+      const off = (el) => el && (el.style.display = "none");
+      $("#judge").checked = false; off($("#judge").closest("label"));
+      off($("#apiKey")); off($("#apiKey").previousElementSibling); off($("#llmNote"));
+    }
     $("#navAlert").textContent = st.unseen_alerts; $("#navAlert").classList.toggle("hidden", !st.unseen_alerts);
     if (!$("#imm").value) $("#imm").placeholder = st.imminent_days;
   } catch { $("#sideStatus").innerHTML = '<span class="err">로컬 서버 연결 안 됨</span>'; }
