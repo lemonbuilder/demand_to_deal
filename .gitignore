@@ -20,3 +20,6 @@ dist/
 .venv/
 .DS_Store
 ~$*
+# 비공개 역량 카드
+capability/cards/*.local.toml
+
