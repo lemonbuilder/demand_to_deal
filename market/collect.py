@@ -14,7 +14,10 @@ import os
 import re
 import sqlite3
 import time
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 이하: pip install tomli
+    import tomli as tomllib
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
