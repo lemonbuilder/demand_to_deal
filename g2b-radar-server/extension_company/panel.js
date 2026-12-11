@@ -5,7 +5,7 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const trim = (s) => (s || "").replace(/\/+$/, "");
-const DEF = { server: "http://127.0.0.1:8765", token: "local", apiKey: "", card: "", cardName: "", domain: "", typeByHost: {}, profile: null };
+const DEF = { server: "http://127.0.0.1:18765", token: "local", apiKey: "", card: "", cardName: "", domain: "", typeByHost: {}, profile: null };
 const W = { A: 1.0, B: 0.8, C: 0.6, D: 0.5, E: 0.3 };       // 관심 프로필 무게(자료 유형별)
 const V = { "Go": ["go", "가능"], "Go(등록 후)": ["go", "등록 후 가능"], "조건부 Go(컨소시엄)": ["cond", "조건부"],
   "조건부 Go(등록 후·컨소시엄)": ["cond", "조건부"], "No-Go": ["no", "불가"], "검토 필요": ["rev", "검토 필요"] };
@@ -20,6 +20,7 @@ async function api(path, body) {
     headers: { "Content-Type": "application/json", "X-Radar-Token": c.token || "local", ...(c.apiKey ? { "X-Anthropic-Key": c.apiKey } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (res.status === 404) throw new Error(`이 서버(${trim(c.server)})에는 기업 연결 기능이 없습니다. 예전 버전 서버일 수 있으니 [설정]에서 서버 주소를 확인해 주세요(관리자 PC: http://127.0.0.1:18765).`);
   if (!res.ok) { let m = res.status + ""; try { m = (await res.json()).detail || m; } catch {} throw new Error(m); }
   return res.json();
 }
