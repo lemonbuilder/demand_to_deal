@@ -37,3 +37,11 @@ body.fitw-open .fitw-btn { right: calc(min(420px, 92vw) + 18px); }
 .fitw-c i { font-style: normal; flex: 0 0 18px; height: 18px; border-radius: 50%; text-align: center; font-size: 11px; line-height: 18px; color: #fff; margin-top: 1px; }
 .fitw-c.ok i { background: #9437FF; } .fitw-c.part i { background: #b98aff; } .fitw-c.bad i { background: #5a1fa8; } .fitw-c.ask i { background: #a1a1a6; }
 .fitw-c.ok { color: inherit; }   /* 대시보드의 전역 .ok 색이 번지지 않게 */
+
+/* hidden 속성이 display:flex 에 덮이지 않게(처음부터 열려 보이던 문제) */
+.fitw-panel[hidden] { display: none !important; }
+/* 특허 열 안에 겹치는 형태: 특허 열과 같은 크기·자리, 닫으면 특허 열이 다시 보임 */
+.fitw-panel.in-zone { position: absolute; inset: 0; width: auto; max-width: none; z-index: 5; border-left: 0;
+  border-radius: 14px; box-shadow: none; background: var(--pz-bg, var(--panel, #fff)); }
+.fitw-panel.in-zone header { border-radius: 0; }
+.fitw-panel.in-zone footer { text-align: left; }   /* 오른쪽 아래 Fit 버튼과 겹치지 않게 */

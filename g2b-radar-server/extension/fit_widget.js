@@ -80,7 +80,7 @@ async function run() {
 function toggle(force) {
   open = force ?? !open;
   panel.hidden = !open;
-  document.body.classList.toggle("fitw-open", open);   // 사이드바가 열리면 버튼 위치를 옆으로 옮김
+  if (!panel.classList.contains("in-zone")) document.body.classList.toggle("fitw-open", open);
   btn.classList.toggle("on", open);
   if (!open) return;
   if (!card) return setupView();
@@ -119,7 +119,10 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (available && e.altKey && e.shiftKey && e.code === "KeyF") toggle(true); });
 
 (async () => {
-  document.body.append(btn, panel);
+  // 특허 열(.pat-zone) 안에 겹쳐 붙임: 평소엔 특허 열, Fit 버튼을 누르면 같은 자리에 Fit Check 열
+  const zone = document.querySelector(".pat-zone");
+  document.body.append(btn);
+  if (zone) { panel.classList.add("in-zone"); zone.append(panel); } else document.body.append(panel);
   try { available = (await api("/api/fit")).available; } catch { available = false; }
   if (!available) return;
   const s = await store.get(["fitCard", "fitCompany"]);
