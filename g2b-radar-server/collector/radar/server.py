@@ -101,7 +101,15 @@ def status(request: Request, uid: int = Depends(user), x_radar_token: str | None
             "llm_backend": settings()["llm"]["backend"], "alert_times": settings()["alerts"]["times"],
             "imminent_days": settings()["deadline"]["imminent_days"],
             "unseen_alerts": c.execute("SELECT count(*) FROM alerts WHERE user_id=? AND seen=0", (uid,)).fetchone()[0],
-            "webhook": webhook.status()}
+            "webhook": webhook.status(), "patents": _patent_usage()}
+
+
+def _patent_usage() -> dict:
+    try:
+        from . import patents
+        return patents.usage()
+    except Exception as e:
+        return {"error": str(e)[:80]}
 
 
 # ---------------- 검색 ----------------
@@ -154,6 +162,26 @@ def notice(cid: str, uid: int = Depends(user)):
     d["history"] = [dict(r) for r in c.execute("SELECT cid, notice_ord, kind, posted_at FROM notices WHERE source=? AND notice_no=? ORDER BY notice_ord",
                                                  (n["source"], n["notice_no"]))]
     return d
+
+
+# ---------------- 공고 관련 특허정보 ----------------
+@app.get("/api/patents/{cid:path}")
+def patents_get(cid: str, uid: int = Depends(user)):
+    """저장된 결과만(KIPRIS 호출 없음)"""
+    from . import patents
+    return patents.public(patents.get(cid))
+
+
+@app.post("/api/patents/{cid:path}")
+def patents_search(cid: str, request: Request, force: bool = False, uid: int = Depends(user),
+                   x_radar_token: str | None = Header(default=None)):
+    """사용자가 '관련 특허정보 검색'을 누를 때만 KIPRIS 조회(1~2회)"""
+    from . import patents
+    try:
+        return patents.public(patents.lookup(cid, uid, force=force, admin=is_admin(request, x_radar_token),
+                                             who=request.client.host if request.client else ""))
+    except Exception as e:  # KIPRIS 연결 실패 등
+        return {"state": "error", "message": f"특허 검색 실패: {str(e)[:120]}"}
 
 
 # ---------------- 저장 검색·알림 ----------------

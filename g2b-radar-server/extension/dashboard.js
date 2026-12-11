@@ -94,18 +94,25 @@ function renderRows(pending) {
     (lastUpdate ? ` · ${lastUpdate.slice(5, 16)} 수집 기준` : "") +
     (pending && !last.llm_note ? ' · <span class="spinner"></span> 재순위·Opus 정밀 판정 중(1~3분)' : "") +
     (queryLine(last.query) ? `<div class="small muted">${esc(queryLine(last.query))}</div>` : "") +
-    (last.llm_note ? `<div class="small" style="color:var(--warn,#b26b00)">${esc(last.llm_note)}</div>` : ""));
+    "");   // AI 단계 생략 안내(llm_note)는 화면에 표시하지 않음(2026-12-11 사용자 결정), 내부 판단에만 사용
   $("#rows").innerHTML = list.length ? list.map((r, i) => {
     const d = dday(r);
     return `<tr class="r" data-i="${last.results.indexOf(r)}">
       <td><div class="t">${esc(r.title)}</div><div class="why">${esc(reasonLine(r))}</div>${r.work_note ? `<div class="small" style="color:var(--warn,#b26b00)">${esc(r.work_note)}</div>` : ""}
-        <div class="small muted">${SOURCE_LABEL[r.source] || r.source} · ${esc(r.category || "")} · 공고 ${esc((r.posted_at || "").slice(0, 10))}${DOC_LABEL[r.doc_status] ? " · " + DOC_LABEL[r.doc_status] : ""}</div></td>
-      <td class="hide-sm">${esc(r.org || "")}${r.demand_org && r.demand_org !== r.org ? `<div class="small muted">${esc(r.demand_org)}</div>` : ""}</td>
+        <div class="small muted">${esc(r.org || "")}${r.demand_org && r.demand_org !== r.org ? ` · ${esc(r.demand_org)}` : ""}</div>
+        <div class="small muted">${SOURCE_LABEL[r.source] || r.source} · ${esc(r.category || "")} · 공고 ${esc((r.posted_at || "").slice(0, 10))}${DOC_LABEL[r.doc_status] ? " · " + DOC_LABEL[r.doc_status] : ""}</div>
+        <button type="button" class="ghost dbtn" data-detail="1">상세</button></td>
       <td class="num">${won(r.budget)}</td>
       <td><span class="badge ${d.cls}">${d.text}</span><div class="small muted">${esc((r.deadline_at || "").slice(5, 16))}</div></td>
       <td>${r.verdict ? `<span class="badge v${r.verdict}">${r.verdict}</span>` : r.rerank != null ? `<span class="small muted">관련 ${Math.round(r.rerank)}</span>` : '<span class="muted small">—</span>'}</td></tr>`;
-  }).join("") : `<tr><td colspan="5"><div class="empty">조건에 맞는 공고가 없습니다.</div></td></tr>`;
-  $$("#rows tr.r").forEach((tr) => tr.addEventListener("click", () => openNotice(last.results[tr.dataset.i].cid, last.results[tr.dataset.i])));
+  }).join("") : `<tr><td colspan="4"><div class="empty">조건에 맞는 공고가 없습니다.</div></td></tr>`;
+  $$("#rows tr.r").forEach((tr) => tr.addEventListener("click", (e) => {
+    const r = last.results[tr.dataset.i];
+    if (e.target.closest("[data-detail]")) return openNotice(r.cid, r);   // '상세' 버튼: 기존 상세 창
+    $$("#rows tr.r.sel").forEach((x) => x.classList.remove("sel")); tr.classList.add("sel");
+    selectNotice(r);                                                       // 행 클릭: 특허 열만 바뀜
+  }));
+  if (patCid && !list.some((r) => r.cid === patCid)) patReset();
 }
 $("#hideBad").onchange = () => last && renderRows(false);
 $("#f").addEventListener("submit", run);
@@ -128,6 +135,90 @@ $("#saveOk").onclick = async () => {
   else await api("/api/searches", { method: "POST", body: { name, spec: spec(), alert: true, email: false } });
   $("#saveRow").classList.add("hidden"); editingId = null; status(`'${esc(name)}' 저장됨 — 새 공고 알림이 켜졌습니다.`);
 };
+
+// ---------------- 공고 관련 특허정보 ----------------
+let patCid = null, patItems = [];
+const fmtApp = (n) => (n && n.length === 13 ? `${n.slice(0, 2)}-${n.slice(2, 6)}-${n.slice(6)}` : n || "");
+const fmtDate = (d) => (d && d.length === 8 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : d || "");
+// 특허 원문 링크: KIPRIS 상세 화면은 주소만으로 열리지 않아(검색 화면에서 넘겨받는 방식) Google Patents 로 연결
+// 등록 특허: KR + 등록번호 앞 9자리 + B1, 공개 특허: KR + 공개번호(앞 '10' 제외) + A
+const patentUrl = (p) => {
+  const reg = (p.regno || "").replace(/\D/g, ""), op = (p.openno || "").replace(/\D/g, "");
+  const id = reg.length >= 9 ? `KR${reg.slice(0, 9)}B1` : op.length === 13 ? `KR${op.slice(2)}A` : "";
+  return id ? `https://patents.google.com/patent/${id}/ko` : "";
+};
+function patReset() { patCid = null; patItems = []; $("#patBody").className = "muted small"; $("#patBody").innerHTML = "공고를 선택하면 관련 특허정보 검색 가능"; }
+async function selectNotice(r) {
+  patCid = r.cid; patItems = [];
+  const body = $("#patBody"); body.className = "";
+  body.innerHTML = `<div class="pat-n">${esc(r.title)}</div><div class="muted small"><span class="spinner"></span></div>`;
+  let d;
+  try { d = await api("/api/patents/" + encodeURIComponent(r.cid)); } catch (err) { d = { state: "error", message: err.message }; }
+  if (patCid !== r.cid) return;
+  if (d.state === "done") return patRender(r, d);
+  body.innerHTML = `<div class="pat-n">${esc(r.title)}</div><button type="button" class="primary" id="patGo">관련 특허정보 검색</button>`;
+  $("#patGo").onclick = () => patSearch(r, false);
+}
+async function patSearch(r, force) {
+  const body = $("#patBody");
+  body.innerHTML = `<div class="pat-n">${esc(r.title)}</div><div class="muted small"><span class="spinner"></span> 관련 특허정보 검색 중…</div>`;
+  let d;
+  try { d = await api(`/api/patents/${encodeURIComponent(r.cid)}${force ? "?force=true" : ""}`, { method: "POST" }); }
+  catch (err) { d = { state: "error", message: err.message }; }
+  if (patCid !== r.cid) return;
+  if (d.state === "error") {
+    body.innerHTML = `<div class="pat-n">${esc(r.title)}</div><div class="err small">${esc(d.message || "검색 실패")}</div>
+      <button type="button" class="ghost small" id="patGo" style="margin-top:8px">다시 시도</button>`;
+    $("#patGo").onclick = () => patSearch(r, force);
+    return;
+  }
+  patRender(r, d);
+}
+function coLine(p) {
+  const cs = p.companies || [];
+  if (!cs.length) return '<span class="muted">출원인 정보 없음</span>';
+  return cs.map((c, j) => `<a data-co="${j}">${esc(c.name)}</a>`).join(", ");
+}
+function patDetail(p) {
+  const reg = p.regno ? `등록 ${esc(fmtApp(p.regno))}${p.regdate ? ` (${esc(fmtDate(p.regdate))})` : ""}` : (p.openno ? `공개 ${esc(fmtApp(p.openno))}${p.opendate ? ` (${esc(fmtDate(p.opendate))})` : ""}` : "");
+  return `<dl><dt>출원</dt><dd>${esc(fmtApp(p.appno))} (${esc(fmtDate(p.appdate))})</dd>
+    ${p.status || reg ? `<dt>상태</dt><dd>${esc(p.status || "")}${reg ? ` · ${reg}` : ""}</dd>` : ""}
+    <dt>출원인</dt><dd>${esc((p.applicant || "").split("|").join(", "))}</dd>
+    <dt>IPC</dt><dd>${esc((p.ipc || "").split("|").join(", "))}</dd></dl>
+    ${p.abstract ? `<div class="ab">${esc(p.abstract)}</div><a class="small" data-more="1">더보기</a> · ` : ""}
+    ${patentUrl(p) ? `<a href="${patentUrl(p)}" target="_blank" rel="noopener">특허 원문 보기 ↗</a>` : '<span class="muted">원문 링크 없음(미공개)</span>'}`;
+}
+function coDetail(c) {
+  const mine = patItems.filter((p) => (p.companies || []).some((x) => x.name === c.name));
+  const ids = c.biz || c.corpno ? `<dt>사업자번호</dt><dd>${esc(c.biz || "—")}</dd><dt>법인번호</dt><dd>${esc(c.corpno || "—")}</dd>`
+    : c.same_name ? `<dt>번호</dt><dd class="muted">같은 이름의 법인 ${c.same_name}곳 — 번호 확인 필요</dd>` : "";
+  return `<dl><dt>기업</dt><dd><b>${esc(c.name)}</b></dd><dt>유형</dt><dd>${esc(c.type || "")}</dd>${ids}
+    <dt>관련 특허</dt><dd>이 공고 결과 중 ${mine.length}건</dd></dl>
+    <ul style="margin:0;padding-left:16px">${mine.map((p) => `<li>${esc(p.title)}</li>`).join("")}</ul>`;
+}
+function patRender(r, d) {
+  patItems = d.items || [];
+  const body = $("#patBody");
+  const list = patItems.length ? patItems.map((p, i) => `<div class="pc" data-i="${i}">
+      <span class="ty">${esc(p.ipc_label || "분류 없음")}</span>
+      <div class="nm" data-open="1">${esc(p.title)}</div>
+      <div class="co">${coLine(p)}</div>
+      <div class="pd hidden"></div></div>`).join("")
+    : `<div class="pc"><div class="muted">관련 특허정보를 찾지못함</div></div>`;
+  body.innerHTML = `<div class="pat-n">${esc(r.title)}</div>${patItems.length ? `<div class="small muted" style="margin-top:6px">관련 특허 ${patItems.length}건</div>` : ""}${list}
+    <div class="pat-foot"><span>${esc((d.searched_at || "").slice(0, 16))} 검색</span><a id="patRe" style="cursor:pointer">다시 검색</a></div>`;
+  $("#patRe").onclick = () => patSearch(r, true);
+  $$("#patBody .pc[data-i]").forEach((el) => el.addEventListener("click", (e) => {
+    const p = patItems[el.dataset.i], pd = el.querySelector(".pd");
+    if (e.target.closest("[data-more]")) { const ab = pd.querySelector(".ab"); ab.classList.toggle("full"); e.target.textContent = ab.classList.contains("full") ? "접기" : "더보기"; return; }
+    if (e.target.closest("a[href]")) return;
+    const co = e.target.closest("[data-co]");
+    const want = co ? "co" + co.dataset.co : e.target.closest("[data-open]") ? "pat" : null;
+    if (!want) return;
+    if (!pd.classList.contains("hidden") && pd.dataset.v === want) { pd.classList.add("hidden"); return; }
+    pd.dataset.v = want; pd.innerHTML = co ? coDetail(p.companies[co.dataset.co]) : patDetail(p); pd.classList.remove("hidden");
+  }));
+}
 
 // ---------------- 공고 상세 ----------------
 const snip = (s) => esc(s).replace(/«/g, "<mark>").replace(/»/g, "</mark>");
@@ -258,6 +349,7 @@ $("#saveSet").onclick = async () => {
     } catch { $("#setMsg").textContent = "서버 주소 형식이 올바르지 않습니다."; return; }
   }
   await store.set({ server: srv, token: $("#token").value.trim(), apiKey: $("#apiKey").value.trim(), secret: $("#secret").value.trim() });
+  side();
   if (!ADMIN) { $("#setMsg").textContent = "저장했습니다. (알림 시각 등 서버 설정은 서버 관리자만 바꿀 수 있습니다)"; return; }
   try {
     await api("/api/prefs", { method: "PUT", body: { alert_times: [$("#t1").value, $("#t2").value].filter(Boolean),
@@ -269,7 +361,10 @@ $("#saveSet").onclick = async () => {
 async function side() {
   try {
     const st = await api("/api/status");
-    $("#sideStatus").innerHTML = `마감 전 공고 ${st.open.toLocaleString()}건<br>분석 완료 ${(st.doc_status.done || 0).toLocaleString()}건<br>${st.busy.length ? "● 처리 중" : "대기"} · ${st.llm_backend === "claude-cli" ? "Claude Code 구독" : "API 키"}`;
+    const { apiKey } = await getConf();
+    const keyOk = /^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(apiKey || "");   // Claude API 키 형식일 때만 On
+    $("#sideStatus").innerHTML = `마감 전 공고 ${st.open.toLocaleString()}건<br>분석 완료 ${(st.doc_status.done || 0).toLocaleString()}건<br>${st.busy.length ? "● 처리 중" : "대기"}` +
+      `<div class="ai-lamp ${keyOk ? "on" : ""}" title="${apiKey && !keyOk ? "설정의 Claude API 키 형식이 올바르지 않음" : ""}"><i></i>Claude API ${keyOk ? "On" : "Off"}</div>`;
     $("#navAlert").textContent = st.unseen_alerts; $("#navAlert").classList.toggle("hidden", !st.unseen_alerts);
     if (!$("#imm").value) $("#imm").placeholder = st.imminent_days;
   } catch { $("#sideStatus").innerHTML = '<span class="err">로컬 서버 연결 안 됨</span>'; }

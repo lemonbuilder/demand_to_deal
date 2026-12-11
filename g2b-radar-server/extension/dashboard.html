@@ -14,9 +14,48 @@
   nav a { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; color: var(--fg); font-weight: 600; }
   nav a:hover { background: var(--chip); text-decoration: none; } nav a.on { background: var(--accent-weak); color: var(--accent); }
   .side-status { position: absolute; bottom: 14px; left: 12px; right: 12px; font-size: 11px; color: var(--muted); line-height: 1.6; }
-  main { padding: 20px 24px 60px; max-width: 1400px; min-width: 0; }
+  .ai-lamp { margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+  .ai-lamp i { width: 8px; height: 8px; border-radius: 50%; background: #6b6b76; }
+  .ai-lamp.on { color: var(--fg); }
+  .ai-lamp.on i { background: #00DB82; box-shadow: 0 0 6px #00DB82; }
+  main { padding: 20px 24px 60px; max-width: 1840px; min-width: 0; }
   h1 { font-size: 20px; margin: 0 0 14px; } h2 { font-size: 15px; margin: 18px 0 8px; }
-  .search-grid { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  .search-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .res-scroll { overflow: auto; }
+  /* 넓은 화면: 세 열을 화면 높이에 고정하고 스크롤은 각 열 안에서만(공고 목록을 내려도 좌우 열은 그대로) */
+  @media (min-width: 1281px) {
+    .search-grid { height: calc(100vh - 96px); align-items: stretch; }
+    .search-grid > * { height: 100%; min-height: 0; }
+    .filters, .pat { position: static; max-height: none; height: 100%; }
+    .pat-zone { min-height: 0; }
+    .res-card { display: flex; flex-direction: column; overflow: hidden; }
+    .res-scroll { flex: 1; min-height: 0; overscroll-behavior: contain; }
+    body:has(#v-search:not(.hidden)) main { padding-bottom: 0; }
+    body:has(#v-search:not(.hidden)) { overflow: hidden; }
+  }
+  tr.r.sel td { background: var(--accent-weak); } tr.r.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  .dbtn { padding: 2px 8px; font-size: 11px; margin-top: 4px; }
+  /* 오른쪽 특허 열: 별도 구역(전체 높이 배경 도형) */
+  .pat-zone { --pz-bg: #f6f0ff; --pz-line: #e2cfff; --pz-head: #9437FF; --pz-card: #ffffff;
+    align-self: stretch; min-height: calc(100vh - 90px); background: var(--pz-bg); border: 1px solid var(--pz-line);
+    border-radius: 14px; padding: 0; position: relative; overflow: hidden; }
+  .pat-zone::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #9437FF, #FF2F92); }
+  @media (prefers-color-scheme: dark) { .pat-zone { --pz-bg: #1d1729; --pz-line: #3a2c57; --pz-head: #c79bff; --pz-card: #241d33; } }
+  .pat { padding: 16px 14px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .pat-h { font-weight: 800; font-size: 14px; margin-bottom: 10px; color: var(--pz-head); }
+  .pat .pc { background: var(--pz-card); border: 1px solid var(--pz-line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+  .pat .pat-n { padding-bottom: 8px; border-bottom: 1px dashed var(--pz-line); }
+  .pat button.primary { background: #9437FF; border-color: #9437FF; width: 100%; }
+  .pat-n { font-weight: 600; font-size: 13px; line-height: 1.45; margin: 4px 0 10px; }
+  .pc { border-top: 1px solid var(--line); padding: 10px 0; }
+  .pc .ty { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--chip); color: var(--muted); }
+  .pc .nm { font-weight: 600; font-size: 13px; line-height: 1.45; margin: 5px 0 3px; cursor: pointer; }
+  .pc .nm:hover { color: var(--accent); }
+  .pc .co { font-size: 12px; } .pc .co a { cursor: pointer; }
+  .pd { margin-top: 8px; padding: 8px 10px; background: var(--pz-bg, var(--bg)); border: 1px solid var(--pz-line, var(--line)); border-radius: 8px; font-size: 12px; line-height: 1.6; }
+  .pd dl { display: grid; grid-template-columns: 64px 1fr; gap: 2px 8px; margin: 0 0 6px; } .pd dt { color: var(--muted); } .pd dd { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+  .pd .ab { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; } .pd .ab.full { display: block; }
+  .pat-foot { margin-top: 10px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
   .filters { padding: 14px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
@@ -37,9 +76,11 @@
   .ok { color: var(--ok); } .no { color: var(--bad); }
   .saved-item { padding: 12px 14px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
   .saved-item .grow { flex: 1; min-width: 0; }
+  @media (max-width: 1280px) { .search-grid { grid-template-columns: 300px minmax(0, 1fr); } .pat-zone { grid-column: 1 / -1; min-height: 0; } .pat { position: static; max-height: none; } }
   @media (max-width: 900px) {
     .shell { grid-template-columns: 1fr; } aside { position: static; height: auto; } .side-status { position: static; margin-top: 10px; }
     .search-grid { grid-template-columns: 1fr; } .filters { position: static; max-height: none; } main { padding: 16px; }
+    .pat { position: static; max-height: none; }
     .hide-sm { display: none; }
   }
 </style>
@@ -108,7 +149,7 @@
             <input id="saveName" placeholder="조건 이름"><button type="button" class="fit primary" id="saveOk">저장</button>
           </div>
         </form>
-        <div class="card" style="min-width:0">
+        <div class="card res-card" style="min-width:0">
           <div class="toolbar">
             <span id="rstatus" class="muted">조건을 넣고 찾기를 누르세요. 첨부문서 전문까지 검색합니다.</span>
             <div class="chips">
@@ -116,11 +157,17 @@
               <button class="ghost small" id="csv">CSV 내보내기</button>
             </div>
           </div>
-          <div style="overflow:auto">
+          <div class="res-scroll">
             <table>
-              <thead><tr><th>공고</th><th class="hide-sm">기관</th><th class="num">예산</th><th>마감</th><th>판정</th></tr></thead>
+              <thead><tr><th>공고</th><th class="num">예산</th><th>마감</th><th>판정</th></tr></thead>
               <tbody id="rows"></tbody>
             </table>
+          </div>
+        </div>
+        <div class="pat-zone">
+          <div class="pat" id="pat">
+            <div class="pat-h">공고 관련 특허정보 검색</div>
+            <div id="patBody" class="muted small">공고를 선택하면 관련 특허정보 검색 가능</div>
           </div>
         </div>
       </div>
