@@ -1,0 +1,36 @@
+{
+  "cid": "EXAMPLE-R-000",
+  "title": "[가상 예시] 해양 환경교육관 전시물 제작 설치(적격심사 신인도)",
+  "facts": {
+    "summary": "해양 환경교육관 상설 전시물을 제작·설치한다.",
+    "task_scope": "전시 기획, 체험형 전시물 12점 제작·설치",
+    "budget_krw": 180000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "협상에 의한 계약",
+    "evaluation": "기술 80 : 가격 20, 신인도 가점: 혁신형 중소기업, GR·환경표지 인증, 여성기업",
+    "eligibility": [
+      "중소기업기본법에 따른 중소기업"
+    ],
+    "sme_only": true,
+    "direct_production": null,
+    "licenses": [],
+    "region_limit": null,
+    "joint_contract": "공동수급 허용",
+    "tech_keywords": [
+      "전시",
+      "체험형 전시물",
+      "해양환경",
+      "환경교육",
+      "업사이클링"
+    ],
+    "domains": [
+      "전시",
+      "교육"
+    ],
+    "deliverables": [],
+    "personnel": [
+      "전시 기획 책임자"
+    ]
+  }
+}

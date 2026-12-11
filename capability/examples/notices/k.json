@@ -1,0 +1,37 @@
+{
+  "cid": "EXAMPLE-K-000",
+  "title": "[가상 예시] 굴패각 활용 인공어초 개발 연구용역",
+  "facts": {
+    "summary": "굴패각을 활용한 인공어초 소재와 구조를 개발하고 해역 시험을 한다.",
+    "task_scope": "소재 배합 설계, 구조 설계, 해역 시험",
+    "budget_krw": 300000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "협상에 의한 계약",
+    "evaluation": "기술 90 : 가격 10",
+    "eligibility": [],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [
+      "학술연구용역 업종 등록"
+    ],
+    "region_limit": null,
+    "joint_contract": "공동수급 허용(공동이행)",
+    "tech_keywords": [
+      "굴패각",
+      "인공어초",
+      "소재 배합",
+      "해역 시험",
+      "패각"
+    ],
+    "domains": [
+      "수산",
+      "해양"
+    ],
+    "deliverables": [],
+    "personnel": [
+      "연구책임자: 해양공학 또는 재료공학 박사",
+      "책임연구원: 수산학 박사"
+    ]
+  }
+}

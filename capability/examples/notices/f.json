@@ -1,0 +1,33 @@
+{
+  "cid": "EXAMPLE-F-000",
+  "title": "[가상 예시] 도약기 창업기업 해양수산 제품 판로 개척 지원",
+  "facts": {
+    "summary": "해양수산 분야 창업기업 제품의 공공 판로 개척을 지원한다.",
+    "task_scope": "제품 홍보·전시·바이어 매칭",
+    "budget_krw": 50000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "",
+    "evaluation": "",
+    "eligibility": [
+      "업력 3년 초과 7년 이내 기업",
+      "중소기업기본법에 따른 중소기업"
+    ],
+    "sme_only": true,
+    "direct_production": null,
+    "licenses": [],
+    "region_limit": null,
+    "joint_contract": null,
+    "tech_keywords": [
+      "수산",
+      "제품",
+      "전시",
+      "판로"
+    ],
+    "domains": [
+      "해양수산"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

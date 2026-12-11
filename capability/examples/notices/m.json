@@ -1,0 +1,32 @@
+{
+  "cid": "EXAMPLE-M-000",
+  "title": "[가상 예시] ○○시 해양쓰레기 수거 운반 위탁 용역",
+  "facts": {
+    "summary": "해안가 해양쓰레기를 수거해 운반·처리한다.",
+    "task_scope": "수거·운반·위탁처리",
+    "budget_krw": 180000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "",
+    "evaluation": "",
+    "eligibility": [],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [
+      "폐기물 수집·운반업 허가"
+    ],
+    "region_limit": "경상남도",
+    "joint_contract": "공동수급 불허",
+    "tech_keywords": [
+      "해양쓰레기",
+      "수거",
+      "운반",
+      "폐기물처리"
+    ],
+    "domains": [
+      "환경"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

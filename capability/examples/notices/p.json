@@ -1,0 +1,32 @@
+{
+  "cid": "EXAMPLE-P-000",
+  "title": "[가상 예시] 녹색제품 사무·홍보용품 구매(녹색제품 의무구매)",
+  "facts": {
+    "summary": "기관 녹색구매 이행을 위해 녹색제품 인증을 받은 사무·홍보용품을 구매한다.",
+    "task_scope": "다이어리·파일·홍보물 녹색제품 납품",
+    "budget_krw": 66000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "제한경쟁",
+    "evaluation": "적격심사",
+    "eligibility": [],
+    "sme_only": true,
+    "direct_production": null,
+    "licenses": [
+      "녹색제품(환경표지·GR·저탄소제품) 인증 제품"
+    ],
+    "region_limit": null,
+    "joint_contract": "공동수급 허용",
+    "tech_keywords": [
+      "녹색제품",
+      "다이어리",
+      "홍보물",
+      "재활용"
+    ],
+    "domains": [
+      "사무용품"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

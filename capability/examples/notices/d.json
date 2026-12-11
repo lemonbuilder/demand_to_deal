@@ -1,0 +1,35 @@
+{
+  "cid": "EXAMPLE-D-000",
+  "title": "[가상 예시] 창업기업 제한 친환경 기념품 제작·구매",
+  "facts": {
+    "summary": "기관 행사용 친환경 기념품(다이어리·텀블러 등)을 제작해 납품한다.",
+    "task_scope": "재활용 소재 기념품 3종 디자인·제작·납품",
+    "budget_krw": 48000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "제한경쟁(창업기업)",
+    "evaluation": "적격심사",
+    "eligibility": [
+      "국가종합전자조달시스템 입찰참가자격 등록자",
+      "「중소기업창업 지원법」에 따른 창업기업(창업기업확인서 제출)"
+    ],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [],
+    "region_limit": null,
+    "joint_contract": null,
+    "tech_keywords": [
+      "친환경 기념품",
+      "재활용 소재",
+      "다이어리",
+      "굿즈"
+    ],
+    "domains": [
+      "홍보"
+    ],
+    "deliverables": [
+      "기념품 3종"
+    ],
+    "personnel": []
+  }
+}

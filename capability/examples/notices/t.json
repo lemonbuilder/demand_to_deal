@@ -1,0 +1,31 @@
+{
+  "cid": "EXAMPLE-T-000",
+  "title": "[가상 예시] 기술개발제품 우선구매: 친환경 소재 교구",
+  "facts": {
+    "summary": "기술개발제품(성능인증·NEP 등) 보유 친환경 소재 교구를 우선구매한다.",
+    "task_scope": "교구 1,000세트",
+    "budget_krw": 44000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "수의계약(기술개발제품 우선구매)",
+    "evaluation": "",
+    "eligibility": [],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [
+      "기술개발제품 인증(성능인증, NEP 등)"
+    ],
+    "region_limit": null,
+    "joint_contract": null,
+    "tech_keywords": [
+      "교구",
+      "친환경 소재",
+      "교육"
+    ],
+    "domains": [
+      "교육"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

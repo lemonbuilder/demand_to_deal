@@ -1,0 +1,32 @@
+{
+  "cid": "EXAMPLE-S-000",
+  "title": "[가상 예시] 공공청사 저탄소 내장재(석고보드 대체) 구매",
+  "facts": {
+    "summary": "청사 리모델링에 쓸 저탄소제품 인증 내장 보드를 구매한다.",
+    "task_scope": "내장 보드 3,000장 납품",
+    "budget_krw": 240000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "제한경쟁(저탄소제품)",
+    "evaluation": "적격심사",
+    "eligibility": [],
+    "sme_only": null,
+    "direct_production": true,
+    "licenses": [
+      "저탄소제품 인증"
+    ],
+    "region_limit": null,
+    "joint_contract": "공동수급 허용",
+    "tech_keywords": [
+      "내장재",
+      "석고보드 대체",
+      "저탄소",
+      "친환경 건축자재"
+    ],
+    "domains": [
+      "건축자재"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

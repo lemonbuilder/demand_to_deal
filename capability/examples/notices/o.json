@@ -1,0 +1,31 @@
+{
+  "cid": "EXAMPLE-O-000",
+  "title": "[가상 예시] 혁신제품 시범구매: 재활용 소재 사무용품",
+  "facts": {
+    "summary": "혁신제품으로 지정된 재활용 소재 사무용품을 시범구매한다.",
+    "task_scope": "다이어리·필기구 등 시범사용",
+    "budget_krw": 20000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "수의계약(혁신제품)",
+    "evaluation": "",
+    "eligibility": [],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [
+      "조달청 혁신제품 지정"
+    ],
+    "region_limit": null,
+    "joint_contract": null,
+    "tech_keywords": [
+      "혁신제품",
+      "재활용 소재",
+      "다이어리"
+    ],
+    "domains": [
+      "사무용품"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

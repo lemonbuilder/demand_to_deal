@@ -1,0 +1,36 @@
+{
+  "cid": "EXAMPLE-I-000",
+  "title": "[가상 예시] GR 인증 재활용 조경시설물(벤치·플랜터) 구매",
+  "facts": {
+    "summary": "공원 내 재활용 소재 조경시설물을 구매·설치한다.",
+    "task_scope": "벤치 20개, 플랜터 30개 납품·설치",
+    "budget_krw": 95000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "제한경쟁",
+    "evaluation": "적격심사",
+    "eligibility": [
+      "직접생산확인증명서 보유자(벤치·화분대)",
+      "중소기업"
+    ],
+    "sme_only": true,
+    "direct_production": true,
+    "licenses": [
+      "GR 우수재활용제품 인증"
+    ],
+    "region_limit": null,
+    "joint_contract": "공동수급 불허",
+    "tech_keywords": [
+      "재활용",
+      "조경시설물",
+      "벤치",
+      "플랜터"
+    ],
+    "domains": [
+      "공원",
+      "조경"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

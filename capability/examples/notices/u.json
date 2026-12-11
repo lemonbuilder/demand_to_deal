@@ -1,0 +1,32 @@
+{
+  "cid": "EXAMPLE-U-000",
+  "title": "[가상 예시] 공공 복합문화시설 녹색건축 마감재 납품(EPD 제품 우대)",
+  "facts": {
+    "summary": "녹색건축인증 대상 공공시설에 EPD 인증 마감재를 납품한다.",
+    "task_scope": "외장 마감재·실내 타일 납품",
+    "budget_krw": 350000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "협상에 의한 계약",
+    "evaluation": "기술 80 : 가격 20, 환경성적표지(EPD) 인증 제품 우대",
+    "eligibility": [
+      "건축자재 제조·공급 실적 보유 업체"
+    ],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [],
+    "region_limit": null,
+    "joint_contract": "공동수급 허용",
+    "tech_keywords": [
+      "외장 마감재",
+      "타일",
+      "EPD",
+      "녹색건축"
+    ],
+    "domains": [
+      "건축자재"
+    ],
+    "deliverables": [],
+    "personnel": []
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "cid": "EXAMPLE-G-000",
+  "title": "[가상 예시] 벤처기업 제한 순환경제 소재 기술 실증 용역",
+  "facts": {
+    "summary": "폐자원 기반 순환경제 소재 기술을 공공시설에 실증한다.",
+    "task_scope": "소재 실증 설치 및 성능 모니터링",
+    "budget_krw": 150000000,
+    "period": "",
+    "proposal_deadline": null,
+    "contract_method": "협상에 의한 계약",
+    "evaluation": "기술 80 : 가격 20",
+    "eligibility": [
+      "벤처기업확인서 보유 기업"
+    ],
+    "sme_only": null,
+    "direct_production": null,
+    "licenses": [],
+    "region_limit": null,
+    "joint_contract": "공동수급 허용",
+    "tech_keywords": [
+      "순환경제",
+      "폐자원",
+      "소재",
+      "실증",
+      "탄산칼슘"
+    ],
+    "domains": [
+      "환경"
+    ],
+    "deliverables": [],
+    "personnel": [
+      "책임자: 재료공학 박사"
+    ]
+  }
+}

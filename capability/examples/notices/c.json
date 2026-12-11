@@ -1,0 +1,39 @@
+{
+  "cid": "EXAMPLE-C-000",
+  "title": "[가상 예시] ○○구청 행정정보시스템 유지관리 용역",
+  "facts": {
+    "summary": "구청 행정정보시스템과 홈페이지의 운영·유지관리를 수행한다.",
+    "task_scope": "서버·DB 운영, 장애 대응, 홈페이지 콘텐츠 갱신",
+    "budget_krw": 230000000,
+    "period": "12개월",
+    "proposal_deadline": "2027-01-10 10:00",
+    "contract_method": "협상에 의한 계약",
+    "evaluation": "기술 90 : 가격 10",
+    "eligibility": [
+      "소프트웨어산업 진흥법에 따른 소프트웨어사업자",
+      "본점 소재지가 서울특별시인 업체"
+    ],
+    "sme_only": true,
+    "direct_production": true,
+    "licenses": [
+      "소프트웨어사업자(컴퓨터관련서비스사업)"
+    ],
+    "region_limit": "서울특별시",
+    "joint_contract": "공동수급 불허",
+    "tech_keywords": [
+      "정보시스템",
+      "유지관리",
+      "DB",
+      "홈페이지"
+    ],
+    "domains": [
+      "전산"
+    ],
+    "deliverables": [
+      "월간 운영보고서"
+    ],
+    "personnel": [
+      "정보처리기사 2인 이상"
+    ]
+  }
+}
